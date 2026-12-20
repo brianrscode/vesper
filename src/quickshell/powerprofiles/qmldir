@@ -1,0 +1,4 @@
+module Vesper.PowerProfiles
+
+singleton PowerProfilesService 1.0 PowerProfilesService.qml
+PowerProfilesController 1.0 PowerProfilesController.qml

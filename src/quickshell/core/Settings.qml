@@ -1,0 +1,70 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME") || ""
+    readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config")
+        + "/vesper/settings.json"
+
+    property var values: ({})
+    property bool ready: false
+
+    readonly property string avatarPath: typeof values.avatarPath === "string" ? values.avatarPath : ""
+    readonly property string language: typeof values.language === "string" ? values.language : ""
+    readonly property string wallpaperDir: typeof values.wallpaperDir === "string" ? values.wallpaperDir : ""
+    readonly property string workspaceFace: typeof values.workspaceFace === "string" ? values.workspaceFace : ""
+    readonly property string clockFace: typeof values.clockFace === "string" ? values.clockFace : ""
+    // Última versión remota de la que ya se avisó (para no repetir la notificación).
+    readonly property string lastNotifiedVersion: typeof values.lastNotifiedVersion === "string" ? values.lastNotifiedVersion : ""
+
+    signal changed()
+
+    function setValue(key: string, value: string): void {
+        const next = Object.assign({}, values)
+        next[key] = value
+        values = next
+        save()
+        changed()
+    }
+
+    function save(): void {
+        mkdir.running = true
+    }
+
+    Process {
+        id: mkdir
+        command: ["mkdir", "-p", root.path.slice(0, root.path.lastIndexOf("/"))]
+        onExited: settingsFile.setText(JSON.stringify(root.values, null, 2) + "\n")
+    }
+
+    FileView {
+        id: settingsFile
+        path: root.path
+        atomicWrites: true
+        printErrors: false
+
+        onLoaded: {
+            let parsed = {}
+            try {
+                const data = JSON.parse(text())
+                if (data && typeof data === "object" && !Array.isArray(data)) parsed = data
+            } catch (error) {
+                parsed = {}
+            }
+            root.values = parsed
+            root.ready = true
+            root.changed()
+        }
+
+        onLoadFailed: {
+            root.values = {}
+            root.ready = true
+            root.changed()
+        }
+    }
+}

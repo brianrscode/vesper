@@ -1,0 +1,115 @@
+// Atajos base. Los de Vesper usan IPC: vesper ipc call <target> <función> [args]
+// niri no acepta la misma tecla dos veces dentro de un bloque binds; para
+// cambiar un atajo, vuelve a asignar la tecla en otro bloque binds de
+// config/user.kdl (se carga después y gana).
+
+binds {
+    Mod+Return { spawn "kitty"; }
+    Mod+Backspace { toggle-overview; }
+    Mod+Q { close-window; }
+    Mod+Shift+M { maximize-window-to-edges; }
+    Mod+Shift+F { toggle-window-floating; }
+    Mod+C { switch-preset-column-width; }
+    Mod+F { maximize-column; }
+
+    // Vesper: paneles
+    Mod+Space repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call launcher toggle"; }
+    Mod+M repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call powermenu toggle"; }
+    Mod+N repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call notifications toggle"; }
+    Mod+T repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call notifications toggle"; }
+    Mod+K repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call mode toggle network"; }
+    Mod+B repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call bluetooth toggle"; }
+    Mod+V repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call clipboard toggle"; }
+    Mod+W repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call wallpaper toggle"; }
+    Mod+H repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call settings toggle"; }
+    Mod+L repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call lockscreen lock"; }
+    XF86PowerOff repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call lockscreen lock"; }
+
+    // Vesper: capturas
+    Mod+Shift+S repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call screenshot region"; }
+    Print repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call screenshot region"; }
+
+    // Vesper: volumen y brillo
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "$HOME/.local/bin/vesper ipc call audio volumeUp"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "$HOME/.local/bin/vesper ipc call audio volumeDown"; }
+    XF86AudioMute allow-when-locked=true repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call audio toggleMute"; }
+    XF86AudioMicMute allow-when-locked=true repeat=false { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn-sh "$HOME/.local/bin/vesper ipc call brightness brightnessUp"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn-sh "$HOME/.local/bin/vesper ipc call brightness brightnessDown"; }
+
+    // Vesper: multimedia
+    XF86AudioPlay allow-when-locked=true repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call media playPause"; }
+    XF86AudioPause allow-when-locked=true repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call media playPause"; }
+    XF86AudioNext allow-when-locked=true repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call media next"; }
+    XF86AudioPrev allow-when-locked=true repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call media previous"; }
+
+    // workspaces, monitors and windows
+    // Mod
+    Mod+Left { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Up { focus-window-or-workspace-up; }
+    Mod+Down { focus-window-or-workspace-down; }
+
+    // Mod+Shift
+    Mod+Shift+Left  { focus-monitor-left; }
+    Mod+Shift+Down  { focus-monitor-down; }
+    Mod+Shift+Up    { focus-monitor-up; }
+    Mod+Shift+Right { focus-monitor-right; }
+
+    Mod+Shift+H     { focus-monitor-left; }
+    Mod+Shift+J     { focus-monitor-down; }
+    Mod+Shift+K     { focus-monitor-up; }
+    Mod+Shift+L     { focus-monitor-right; }
+
+    // Mod+Ctrl
+    Mod+Ctrl+Left { move-column-left; }
+    Mod+Ctrl+Right { move-column-right; }
+    Mod+Ctrl+Up { move-window-up; }
+    Mod+Ctrl+Down { move-window-down; }
+
+    Mod+Ctrl+H { move-column-left; }
+    Mod+Ctrl+L { move-column-right; }
+    Mod+Ctrl+K { move-window-up; }
+    Mod+Ctrl+J { move-window-down; }
+
+    // Mod+Ctrl+Shift
+    Mod+Ctrl+Shift+Up { move-column-to-workspace-up; }
+    Mod+Ctrl+Shift+Down { move-column-to-workspace-down; }
+    Mod+Ctrl+Shift+K { move-column-to-workspace-up; }
+    Mod+Ctrl+Shift+J { move-column-to-workspace-down; }
+
+    // Workspaces 1-10 (0 = 10)
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    Mod+0 { focus-workspace 10; }
+
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+    Mod+Shift+6 { move-column-to-workspace 6; }
+    Mod+Shift+7 { move-column-to-workspace 7; }
+    Mod+Shift+8 { move-column-to-workspace 8; }
+    Mod+Shift+9 { move-column-to-workspace 9; }
+    Mod+Shift+0 { move-column-to-workspace 10; }
+
+    // Más acciones de Vesper (cópialas a config/user.kdl con una tecla libre):
+    // Mod+A repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call audio toggle"; }
+    // Mod+D repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call notifications toggleDnd"; }
+    // Mod+U repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call nightlight toggle"; }
+    // Mod+I repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call caffeine toggle"; }
+    // Mod+O repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call powerprofiles cycle"; }
+    // Mod+P repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call media toggle"; }
+    // Mod+Shift+B repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call bluetooth scan"; }
+    // Mod+Shift+V repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call clipboard clear"; }
+    // Mod+Escape repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call mode close"; }
+    // Mod+Shift+C repeat=false { spawn-sh "$HOME/.local/bin/vesper ipc call center toggle"; }
+}

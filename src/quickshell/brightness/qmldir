@@ -1,0 +1,6 @@
+module Vesper.Brightness
+
+singleton BrightnessService 1.0 BrightnessService.qml
+BrightnessController 1.0 BrightnessController.qml
+BrightnessStatus 1.0 BrightnessStatus.qml
+BrightnessView 1.0 BrightnessView.qml

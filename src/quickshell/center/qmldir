@@ -1,0 +1,4 @@
+module Vesper.Center
+
+CenterController 1.0 CenterController.qml
+CenterPanelView 1.0 CenterPanelView.qml

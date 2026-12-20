@@ -1,0 +1,4 @@
+module Vesper.Shell
+
+Shell 1.0 Shell.qml
+ModeRegistry 1.0 ModeRegistry.qml

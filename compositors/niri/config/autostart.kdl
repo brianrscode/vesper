@@ -1,0 +1,6 @@
+// Vesper y el historial del portapapeles (cliphist).
+// Agrega tus propios programas en config/user.kdl.
+spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
+spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
+// Ruta absoluta: ~/.local/bin no siempre está en el PATH de la sesión.
+spawn-sh-at-startup "$HOME/.local/bin/vesper"

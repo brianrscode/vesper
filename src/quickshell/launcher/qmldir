@@ -1,0 +1,5 @@
+module Vesper.Launcher
+
+Launcher 1.0 Launcher.qml
+LauncherRanking 1.0 LauncherRanking.qml
+LauncherController 1.0 LauncherController.qml

@@ -1,0 +1,6 @@
+module Vesper.Bluetooth
+
+singleton BluetoothService 1.0 BluetoothService.qml
+BluetoothController 1.0 BluetoothController.qml
+BluetoothStatus 1.0 BluetoothStatus.qml
+BluetoothView 1.0 BluetoothView.qml

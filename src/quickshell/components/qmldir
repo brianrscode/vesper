@@ -1,0 +1,15 @@
+module Vesper.Components
+
+Widget 1.0 Widget.qml
+SliderRow 1.0 SliderRow.qml
+GlowBlob 1.0 GlowBlob.qml
+TrackSlider 1.0 TrackSlider.qml
+IconButton 1.0 IconButton.qml
+PillAction 1.0 PillAction.qml
+Spinner 1.0 Spinner.qml
+ToggleSwitch 1.0 ToggleSwitch.qml
+SignalBars 1.0 SignalBars.qml
+SectionHeader 1.0 SectionHeader.qml
+ListRow 1.0 ListRow.qml
+ConnectedCard 1.0 ConnectedCard.qml
+MoreMenu 1.0 MoreMenu.qml

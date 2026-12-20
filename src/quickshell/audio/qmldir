@@ -1,0 +1,8 @@
+module Vesper.Audio
+
+singleton AudioService 1.0 AudioService.qml
+AudioController 1.0 AudioController.qml
+AudioStatus 1.0 AudioStatus.qml
+VolumeView 1.0 VolumeView.qml
+AudioPanelView 1.0 AudioPanelView.qml
+AudioDeviceRow 1.0 AudioDeviceRow.qml

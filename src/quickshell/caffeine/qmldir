@@ -1,0 +1,4 @@
+module Vesper.Caffeine
+
+singleton CaffeineService 1.0 CaffeineService.qml
+CaffeineController 1.0 CaffeineController.qml

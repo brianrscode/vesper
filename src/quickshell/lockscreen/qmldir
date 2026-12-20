@@ -1,0 +1,7 @@
+module Vesper.Lockscreen
+
+singleton Lockscreen 1.0 Lockscreen.qml
+LockscreenController 1.0 LockscreenController.qml
+IdleController 1.0 IdleController.qml
+LockStatus 1.0 LockStatus.qml
+LockPowerMenu 1.0 LockPowerMenu.qml

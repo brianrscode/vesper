@@ -1,0 +1,6 @@
+module Vesper.Clock
+
+singleton ClockFaces 1.0 ClockFaces.qml
+ClockWidget 1.0 ClockWidget.qml
+StackedFace 1.0 faces/StackedFace.qml
+InLineFace 1.0 faces/InLineFace.qml

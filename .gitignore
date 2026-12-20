@@ -1,0 +1,13 @@
+resources/
+
+.atl/
+
+AGENTS.md
+.claude/
+
+opencode.json
+skills-lock.json
+
+__pycache__/
+
+.backup/

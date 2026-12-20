@@ -1,0 +1,7 @@
+module Vesper.Clipboard
+
+singleton ClipboardService 1.0 ClipboardService.qml
+ClipboardController 1.0 ClipboardController.qml
+ClipboardRow 1.0 ClipboardRow.qml
+ClipboardTextGroup 1.0 ClipboardTextGroup.qml
+ClipboardView 1.0 ClipboardView.qml

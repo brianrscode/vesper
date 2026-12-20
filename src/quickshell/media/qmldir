@@ -1,0 +1,9 @@
+module Vesper.Media
+
+singleton MediaService 1.0 MediaService.qml
+MediaController 1.0 MediaController.qml
+MediaButton 1.0 MediaButton.qml
+MediaControls 1.0 MediaControls.qml
+MediaCover 1.0 MediaCover.qml
+MediaStatus 1.0 MediaStatus.qml
+MediaView 1.0 MediaView.qml

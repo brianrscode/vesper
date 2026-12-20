@@ -1,0 +1,4 @@
+module Vesper.NightLight
+
+singleton NightLightService 1.0 NightLightService.qml
+NightLightController 1.0 NightLightController.qml

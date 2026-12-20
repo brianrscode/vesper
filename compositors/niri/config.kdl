@@ -1,0 +1,23 @@
+// Configuración base de niri instalada por Vesper (install.sh).
+// https://yalter.github.io/niri/Configuration:-Introduction
+//
+// Estos archivos los reemplaza el instalador en cada instalación (no en las
+// actualizaciones de la shell). Lo personal —monitores, distribución de teclado,
+// tus programas, atajos propios— va en config/user.kdl, que se incluye al final
+// (así sus valores ganan) y que el instalador nunca toca.
+// niri no acepta comodines en include: cada archivo se lista aquí.
+
+include "config/env.kdl"
+include "config/input.kdl"
+include "config/output.kdl"
+include "config/layout.kdl"
+include "config/autostart.kdl"
+include "config/keybinds.kdl"
+include "config/window-rules.kdl"
+
+// Prefer server-side decorations so applications do not draw their own
+// minimize, maximize, and close buttons in the titlebar.
+prefer-no-csd
+
+// Ajustes personales: siempre al final.
+include "config/user.kdl"

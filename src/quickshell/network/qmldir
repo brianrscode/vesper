@@ -1,0 +1,8 @@
+module Vesper.Network
+
+singleton NetworkService 1.0 NetworkService.qml
+NetworkController 1.0 NetworkController.qml
+NetworkIcon 1.0 NetworkIcon.qml
+NetworkStatus 1.0 NetworkStatus.qml
+NetworkView 1.0 NetworkView.qml
+PanelField 1.0 PanelField.qml

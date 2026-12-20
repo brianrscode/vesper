@@ -1,0 +1,8 @@
+module Vesper.Core
+
+singleton Theme 1.0 Theme.qml
+singleton Compositor 1.0 Compositor.qml
+singleton Mode 1.0 Mode.qml
+singleton I18n 1.0 I18n.qml
+singleton Time 1.0 Time.qml
+singleton Settings 1.0 Settings.qml

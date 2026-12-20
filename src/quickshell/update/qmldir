@@ -1,0 +1,4 @@
+module Vesper.Update
+
+singleton UpdateService 1.0 UpdateService.qml
+UpdateController 1.0 UpdateController.qml

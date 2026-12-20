@@ -1,0 +1,4 @@
+module Vesper.Tray
+
+TrayItem 1.0 TrayItem.qml
+TrayStatus 1.0 TrayStatus.qml

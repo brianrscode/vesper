@@ -1,0 +1,4 @@
+module Vesper.Battery
+
+singleton BatteryService 1.0 BatteryService.qml
+BatteryStatus 1.0 BatteryStatus.qml

@@ -1,0 +1,5 @@
+module Vesper.Screenshot
+
+singleton ScreenshotService 1.0 ScreenshotService.qml
+ScreenshotController 1.0 ScreenshotController.qml
+ScreenshotOverlay 1.0 ScreenshotOverlay.qml

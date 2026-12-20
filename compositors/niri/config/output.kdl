@@ -1,0 +1,9 @@
+// Sin reglas de monitor: niri usa la resolución preferida de cada salida,
+// escala automática y posición automática.
+// Define tus monitores en config/user.kdl, por ejemplo:
+//
+// output "HDMI-A-1" {
+//     mode "2560x1080@60"
+//     scale 1
+//     position x=0 y=0
+// }

@@ -1,0 +1,5 @@
+module Vesper.Notifications
+
+singleton NotificationsService 1.0 NotificationsService.qml
+Notifications 1.0 Notifications.qml
+NotificationExpandButton 1.0 NotificationExpandButton.qml

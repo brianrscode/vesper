@@ -1,0 +1,8 @@
+module Vesper.Workspaces
+
+HyprlandBackend 1.0 HyprlandBackend.qml
+singleton WorkspaceFaces 1.0 WorkspaceFaces.qml
+CandlesFace 1.0 faces/CandlesFace.qml
+BatFace 1.0 faces/BatFace.qml
+singleton WorkspaceService 1.0 WorkspaceService.qml
+Workspaces 1.0 Workspaces.qml

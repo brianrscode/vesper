@@ -1,0 +1,6 @@
+module Vesper.Wallpaper
+
+singleton WallpaperService 1.0 WallpaperService.qml
+WallpaperEngine 1.0 WallpaperEngine.qml
+WallpaperController 1.0 WallpaperController.qml
+WallpaperView 1.0 WallpaperView.qml

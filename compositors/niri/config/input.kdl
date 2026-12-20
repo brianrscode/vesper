@@ -1,0 +1,21 @@
+hotkey-overlay {
+    skip-at-startup
+}
+
+input {
+    keyboard {
+        xkb {
+            // Distribución por defecto. Cambia la tuya en config/user.kdl, por ejemplo:
+            // input { keyboard { xkb { layout "latam"; } } }
+            layout "us"
+        }
+    }
+    mouse {
+        accel-speed 0.0
+    }
+    touchpad {
+        tap
+        natural-scroll
+        dwt
+    }
+}

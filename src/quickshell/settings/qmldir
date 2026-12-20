@@ -1,0 +1,7 @@
+module Vesper.Settings
+
+singleton SettingsService 1.0 SettingsService.qml
+SettingsController 1.0 SettingsController.qml
+SettingsPanel 1.0 SettingsPanel.qml
+SettingsView 1.0 SettingsView.qml
+FaceCard 1.0 FaceCard.qml

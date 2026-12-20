@@ -1,0 +1,13 @@
+// Reglas de ventana genéricas. Las de tus aplicaciones van en config/user.kdl.
+
+window-rule {
+    geometry-corner-radius 12
+    clip-to-geometry true
+}
+
+window-rule {
+    match app-id=r#"^firefox$"# title="^Picture-in-Picture$"
+    match app-id=r#"^zen$"# title="^Picture-in-Picture$"
+    match app-id=r#"^(brave|brave-browser)$"# title="^Picture-in-picture$"
+    open-floating true
+}

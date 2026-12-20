@@ -1,0 +1,5 @@
+module Vesper.PowerMenu
+
+singleton PowerMenuService 1.0 PowerMenuService.qml
+PowerMenuController 1.0 PowerMenuController.qml
+PowerMenuView 1.0 PowerMenuView.qml
