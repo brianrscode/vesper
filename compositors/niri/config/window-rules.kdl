@@ -3,6 +3,9 @@
 window-rule {
     geometry-corner-radius 12
     clip-to-geometry true
+    // Sin esto, niri pinta el color del borde detrás de la ventana y se ve a
+    // través de las ventanas semitransparentes (por ejemplo, una terminal).
+    draw-border-with-background false
 }
 
 window-rule {
