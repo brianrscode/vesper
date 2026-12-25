@@ -39,7 +39,7 @@ ARCH_PKGS=(
     quickshell pipewire wireplumber upower networkmanager
     bluez pam python
     brightnessctl cliphist wl-clipboard glib2 libnotify power-profiles-daemon pavucontrol libvips
-    grim imagemagick xdg-utils
+    grim imagemagick xdg-utils zbar qt6-multimedia
     adwaita-fonts ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols
     base-devel git curl tar
 )
@@ -52,7 +52,7 @@ FEDORA_PKGS=(
     quickshell pipewire wireplumber upower NetworkManager
     bluez pam python3
     brightnessctl cliphist wl-clipboard glib2 libnotify pavucontrol vips-tools
-    grim ImageMagick xdg-utils
+    grim ImageMagick xdg-utils zbar qt6-qtmultimedia
     adwaita-mono-fonts curl tar unzip fontconfig
 )
 # Opcionales: wallpapers .webp/.avif y pavucontrol sobre PipeWire.
@@ -195,7 +195,7 @@ install_fedora() {
 verify() {
     local bin missing=()
 
-    for bin in qs curl tar brightnessctl cliphist wl-copy gdbus python3 nmcli grim magick xdg-open; do
+    for bin in qs curl tar brightnessctl cliphist wl-copy gdbus python3 nmcli grim magick xdg-open zbarimg; do
         command -v "$bin" >/dev/null || missing+=("$bin")
     done
 
