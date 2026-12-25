@@ -7,9 +7,10 @@ import Quickshell.Networking
 import "../components"
 import "../core"
 
-// Panel de Wi-Fi. Dos páginas en el mismo espacio:
+// Panel de Wi-Fi. Tres páginas en el mismo espacio:
 //   1. Lista: Ethernet, red conectada, guardadas al alcance, disponibles y red oculta.
 //   2. Contraseña: para una red protegida nueva, una guardada cuya clave falló, o una red oculta.
+//   3. Escáner QR: cámara en vivo que lee el QR de una red y se conecta sola.
 // Dibuja su propio fondo (modo "bare" en shell/ModeRegistry.qml).
 Item {
     id: root
@@ -27,6 +28,19 @@ Item {
     // contraseña, se abre la página de contraseña con el error.
     property var lastAttempt: null
 
+    // Escáner de QR (reemplaza a las otras páginas mientras está abierto).
+    property bool scannerOpen: false
+    // "scanning" | "detected" (conectando) | "invalid" (código que no es Wi-Fi, ~2 s).
+    property string qrState: "scanning"
+    property string qrSsid: ""
+    // Red de la lista a la que se conecta desde el QR; el resultado llega por Connections.
+    property var qrNetwork: null
+    property bool qrNetworkWasKnown: false
+    // true mientras nmcli conecta por SSID una red del QR que no está en la lista.
+    property bool qrBySsid: false
+    // Error de la última conexión desde un QR que no tiene página propia: se ve en la lista.
+    property string listError: ""
+
     readonly property bool askingPassword: pendingNetwork !== null || hiddenMode
     readonly property bool busy: hiddenMode ? NetworkService.hiddenBusy : submitting
 
@@ -42,7 +56,10 @@ Item {
 
         function onWifiEnabledChanged(): void {
             NetworkService.setScanning(NetworkService.wifiEnabled)
-            if (!NetworkService.wifiEnabled) root.closePasswordPage()
+            if (!NetworkService.wifiEnabled) {
+                root.closePasswordPage()
+                root.closeScanner()
+            }
         }
 
         function onWifiDeviceChanged(): void {
@@ -51,11 +68,47 @@ Item {
 
         function onHiddenConnected(): void {
             if (root.hiddenMode) root.closePasswordPage()
+            else if (root.qrBySsid) root.closeScanner()
         }
 
         function onHiddenErrorChanged(): void {
             if (root.hiddenMode) root.errorText = NetworkService.hiddenError
+            else if (root.qrBySsid && NetworkService.hiddenError !== "") root.finishQr(NetworkService.hiddenError)
         }
+    }
+
+    // Resultado de la conexión a una red de la lista leída del QR.
+    Connections {
+        target: root.qrNetwork
+        ignoreUnknownSignals: true
+
+        function onConnectedChanged(): void {
+            if (root.qrNetwork && root.qrNetwork.connected) root.closeScanner()
+        }
+
+        function onConnectionFailed(reason): void {
+            const network = root.qrNetwork
+            const wasKnown = root.qrNetworkWasKnown
+            if (!network) return
+            root.closeScanner()
+            // Igual que con la contraseña escrita: una red nueva que falla no queda guardada.
+            if (!wasKnown && network.known) network.forget()
+            if (NetworkService.isSecured(network)) {
+                // Reutiliza la página de contraseña con su error para reintentar a mano.
+                root.openPasswordPage(network)
+                root.pendingWasKnown = wasKnown
+                root.errorText = root.failureText(reason)
+            } else {
+                root.listError = root.failureText(reason)
+            }
+        }
+    }
+
+    // Un código no válido se muestra un momento y se vuelve a escanear.
+    Timer {
+        id: invalidTimer
+        interval: 2000
+        onTriggered: if (root.qrState === "invalid") root.qrState = "scanning"
     }
 
     // Resultado de la conexión con contraseña.
@@ -120,8 +173,65 @@ Item {
         errorText = ""
     }
 
+    function openScanner(): void {
+        closePasswordPage()
+        listError = ""
+        qrState = "scanning"
+        qrSsid = ""
+        qrNetwork = null
+        qrBySsid = false
+        scannerOpen = true
+    }
+
+    // Cerrar descarga la página y con ella la cámara. Una conexión ya pedida sigue en
+    // NetworkManager, pero su resultado deja de llevar a otra página.
+    function closeScanner(): void {
+        invalidTimer.stop()
+        scannerOpen = false
+        qrState = "scanning"
+        qrSsid = ""
+        qrNetwork = null
+        qrBySsid = false
+    }
+
+    function finishQr(error: string): void {
+        closeScanner()
+        listError = error
+    }
+
+    function showInvalidQr(): void {
+        if (qrState !== "scanning") return
+        qrState = "invalid"
+        invalidTimer.restart()
+    }
+
+    // QR leído: si la red está en la lista se usa Quickshell; si no (oculta o fuera del
+    // escaneo) se conecta por SSID con nmcli. La contraseña nunca se muestra ni se registra.
+    function connectFromQr(info): void {
+        if (qrState === "detected") return
+        invalidTimer.stop()
+        qrState = "detected"
+        qrSsid = info.ssid
+        const password = info.security === "nopass" ? "" : info.password
+        const network = NetworkService.networks.find(n => n.name === info.ssid) ?? null
+        if (network) {
+            if (network.connected) {
+                closeScanner()
+                return
+            }
+            qrNetworkWasKnown = network.known
+            qrNetwork = network
+            NetworkService.connect(network, password)
+            return
+        }
+        qrBySsid = true
+        if (!NetworkService.connectBySsid(info.ssid, password, info.hidden))
+            finishQr(I18n.t("network.connectFailed"))
+    }
+
     // Clic en una red: guardada o abierta conecta directo; protegida y nueva pide contraseña.
     function activate(network): void {
+        listError = ""
         if (network.connected || NetworkService.isConnecting(network)) return
         if (network.known || !NetworkService.isSecured(network)) {
             lastAttempt = network.known ? network : null
@@ -169,7 +279,7 @@ Item {
         x: 16
         y: 16
         width: parent.width - 32
-        sourceComponent: root.askingPassword ? passwordPage : listPage
+        sourceComponent: root.scannerOpen ? scannerPage : root.askingPassword ? passwordPage : listPage
     }
 
     MoreMenu { id: moreMenu }
@@ -196,6 +306,13 @@ Item {
                     font.bold: true
                 }
 
+                QrButton {
+                    visible: NetworkService.wifiEnabled
+                    enabled: !!NetworkService.wifiDevice
+                    open: root.scannerOpen
+                    onClicked: root.openScanner()
+                }
+
                 IconButton {
                     visible: NetworkService.wifiEnabled
                     enabled: !!NetworkService.wifiDevice
@@ -216,6 +333,15 @@ Item {
                         onToggled: NetworkService.toggleWifi()
                     }
                 }
+            }
+
+            // Error de la última conexión desde un QR.
+            ErrorLine {
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                visible: root.listError !== ""
+                text: root.listError
             }
 
             // Ethernet en una franja compacta (solo si hay puerto).
@@ -638,6 +764,294 @@ Item {
                 font.family: Theme.fontMono
                 font.pixelSize: 11
             }
+        }
+    }
+
+    Component {
+        id: scannerPage
+
+        ColumnLayout {
+            id: scannerForm
+            spacing: 12
+
+            // Error del escáner: sin QtMultimedia el componente no carga; si carga, el suyo.
+            readonly property string cameraError: scannerLoader.status === Loader.Error
+                ? I18n.t("network.qrUnavailable")
+                : scannerLoader.item ? scannerLoader.item.errorText : ""
+            readonly property string view: cameraError !== "" ? "error" : root.qrState
+            readonly property color accent: view === "detected" ? Theme.success
+                : view === "invalid" || view === "error" ? Theme.danger : Theme.primary
+
+            Component.onCompleted: forceActiveFocus()
+
+            // Esc cierra solo el escáner, no el panel.
+            Keys.onEscapePressed: event => {
+                event.accepted = true
+                root.closeScanner()
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 44
+                spacing: 0
+
+                Text {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 4
+                    text: I18n.t("network.qrTitle")
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font.family: Theme.fontMono
+                    font.pixelSize: 16
+                    font.bold: true
+                }
+
+                CloseButton { onClicked: root.closeScanner() }
+            }
+
+            // Recuadro de la cámara con las esquinas de encuadre y la línea de escaneo.
+            Item {
+                id: viewport
+                Layout.fillWidth: true
+                Layout.preferredHeight: 352
+
+                readonly property real targetSize: Math.min(width, height) - 96
+                readonly property real targetX: (width - targetSize) / 2
+                readonly property real targetY: (height - targetSize) / 2
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 20
+                    color: Theme.surface
+                }
+
+                // QrScanner importa QtMultimedia: se carga por URL para que, si falta,
+                // solo falle el escáner y no todo el panel.
+                Loader {
+                    id: scannerLoader
+                    anchors.fill: parent
+                    source: Qt.resolvedUrl("QrScanner.qml")
+                }
+
+                Binding {
+                    target: scannerLoader.item
+                    property: "paused"
+                    value: root.qrState !== "scanning"
+                    when: scannerLoader.status === Loader.Ready
+                }
+
+                Connections {
+                    target: scannerLoader.item
+                    ignoreUnknownSignals: true
+
+                    function onDetected(info): void {
+                        root.connectFromQr(info)
+                    }
+
+                    function onInvalid(): void {
+                        root.showInvalidQr()
+                    }
+                }
+
+                // Redondea las esquinas del vídeo tapándolas con el fondo del panel.
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeColor: "transparent"
+                        fillColor: Theme.base
+                        fillRule: ShapePath.OddEvenFill
+
+                        PathRectangle { x: 0; y: 0; width: viewport.width; height: viewport.height }
+                        PathRectangle { x: 0; y: 0; width: viewport.width; height: viewport.height; radius: 20 }
+                    }
+                }
+
+                Repeater {
+                    model: 4
+
+                    CornerBracket {
+                        required property int index
+                        visible: scannerForm.view !== "error"
+                        color: scannerForm.accent
+                        rotation: index * 90
+                        x: index === 0 || index === 3 ? viewport.targetX : viewport.targetX + viewport.targetSize - width
+                        y: index < 2 ? viewport.targetY : viewport.targetY + viewport.targetSize - height
+                    }
+                }
+
+                // Línea de escaneo: sube y baja dentro del encuadre mientras busca.
+                Rectangle {
+                    id: scanLine
+                    visible: scannerForm.view === "scanning"
+                    x: viewport.targetX + 12
+                    width: viewport.targetSize - 24
+                    height: 2
+                    radius: 1
+                    color: Theme.danger
+
+                    SequentialAnimation on y {
+                        running: scanLine.visible
+                        loops: Animation.Infinite
+
+                        NumberAnimation {
+                            from: viewport.targetY + 12
+                            to: viewport.targetY + viewport.targetSize - 14
+                            duration: 1600
+                            easing.type: Easing.InOutSine
+                        }
+
+                        NumberAnimation {
+                            from: viewport.targetY + viewport.targetSize - 14
+                            to: viewport.targetY + 12
+                            duration: 1600
+                            easing.type: Easing.InOutSine
+                        }
+                    }
+                }
+
+                Image {
+                    anchors.centerIn: parent
+                    visible: scannerForm.view === "error"
+                    source: Qt.resolvedUrl("../assets/icons/network/panel_alert.svg")
+                }
+            }
+
+            // Estado bajo la cámara: instrucción, red detectada, código no válido o error.
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 4
+                spacing: 4
+
+                Text {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    color: scannerForm.view === "invalid" || scannerForm.view === "error" ? Theme.danger : Theme.text
+                    font.family: Theme.fontMono
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    text: {
+                        switch (scannerForm.view) {
+                        case "error": return scannerForm.cameraError
+                        case "invalid": return I18n.t("network.qrInvalid")
+                        case "detected": return I18n.t("network.qrDetected").replace("%1", () => root.qrSsid)
+                        default: return I18n.t("network.qrHint")
+                        }
+                    }
+                }
+
+                Row {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 6
+
+                    Spinner {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: scannerForm.view === "detected"
+                    }
+
+                    Text {
+                        color: Theme.subtext
+                        font.family: Theme.fontMono
+                        font.pixelSize: 11
+                        text: {
+                            switch (scannerForm.view) {
+                            case "invalid": return I18n.t("network.qrTryAnother")
+                            case "detected": return I18n.t("network.connecting")
+                            default: return I18n.t("network.qrEscHint")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Línea de error con icono, en rojo.
+    component ErrorLine: RowLayout {
+        property alias text: errorLabel.text
+        spacing: 8
+
+        Image {
+            Layout.alignment: Qt.AlignTop
+            source: Qt.resolvedUrl("../assets/icons/network/panel_alert.svg")
+        }
+
+        Text {
+            id: errorLabel
+            Layout.fillWidth: true
+            color: Theme.danger
+            wrapMode: Text.Wrap
+            font.family: Theme.fontMono
+            font.pixelSize: 12
+        }
+    }
+
+    // Botón ✕ de 44 px para cerrar el escáner.
+    component CloseButton: Rectangle {
+        id: closeButton
+        signal clicked()
+
+        implicitWidth: 44
+        implicitHeight: 44
+        radius: 14
+        color: closeMouse.containsMouse ? Theme.surfaceHigh : "transparent"
+
+        Behavior on color { ColorAnimation { duration: 100 } }
+
+        Shape {
+            anchors.centerIn: parent
+            width: 20
+            height: 20
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeColor: Theme.text
+                strokeWidth: 2
+                capStyle: ShapePath.RoundCap
+                fillColor: "transparent"
+
+                PathMove { x: 5; y: 5 }
+                PathLine { x: 15; y: 15 }
+                PathMove { x: 15; y: 5 }
+                PathLine { x: 5; y: 15 }
+            }
+        }
+
+        MouseArea {
+            id: closeMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: closeButton.clicked()
+        }
+    }
+
+    // Esquina de encuadre (arriba a la izquierda); el resto se obtiene girando.
+    component CornerBracket: Shape {
+        id: bracket
+        property color color: Theme.primary
+
+        width: 32
+        height: 32
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeColor: bracket.color
+            strokeWidth: 4
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            fillColor: "transparent"
+
+            PathMove { x: 2; y: 30 }
+            PathLine { x: 2; y: 12 }
+            PathArc { x: 12; y: 2; radiusX: 10; radiusY: 10 }
+            PathLine { x: 30; y: 2 }
         }
     }
 }

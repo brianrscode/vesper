@@ -43,7 +43,17 @@ Singleton {
                 hiddenTitle: "Hidden network",
                 wrongPassword: "Wrong password. Check caps lock and try again.",
                 connectFailed: "Could not connect to the network.",
-                enterHint: "Enter to connect · Esc to go back"
+                enterHint: "Enter to connect · Esc to go back",
+                qrTitle: "Scan QR code",
+                qrHint: "Point the camera at the Wi-Fi network's QR code",
+                qrEscHint: "Esc to close",
+                qrDetected: "Network detected: %1",
+                qrInvalid: "This code is not a Wi-Fi network",
+                qrTryAnother: "Try another code",
+                qrNoCamera: "No camera was found",
+                qrCameraError: "Could not open the camera",
+                qrMissingTool: "zbarimg is not installed (zbar package)",
+                qrUnavailable: "Camera support is not installed (Qt Multimedia)"
             }),
             bluetooth: ({
                 name: "Bluetooth",
@@ -218,7 +228,17 @@ Singleton {
                 hiddenTitle: "Red oculta",
                 wrongPassword: "Contraseña incorrecta. Revisa mayúsculas y vuelve a intentarlo.",
                 connectFailed: "No se pudo conectar a la red.",
-                enterHint: "Enter para conectar · Esc para volver"
+                enterHint: "Enter para conectar · Esc para volver",
+                qrTitle: "Escanear código QR",
+                qrHint: "Apunta la cámara al código QR de la red Wi-Fi",
+                qrEscHint: "Esc para cerrar",
+                qrDetected: "Red detectada: %1",
+                qrInvalid: "Este código no es de una red Wi-Fi",
+                qrTryAnother: "Prueba con otro código",
+                qrNoCamera: "No se encontró ninguna cámara",
+                qrCameraError: "No se pudo abrir la cámara",
+                qrMissingTool: "zbarimg no está instalado (paquete zbar)",
+                qrUnavailable: "Falta el soporte de cámara (Qt Multimedia)"
             }),
             bluetooth: ({
                 name: "Bluetooth",

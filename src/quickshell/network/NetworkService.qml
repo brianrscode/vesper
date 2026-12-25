@@ -133,13 +133,21 @@ Singleton {
     }
 
     function connectHidden(ssid, password) {
-        if (hiddenProcess.running || ssid.length === 0) return
+        connectBySsid(ssid, password, true)
+    }
+
+    // Conecta con nmcli por SSID, sin pasar por la lista de Quickshell (red oculta o que
+    // aún no aparece en el escaneo, p. ej. leída de un QR). Comparte estado con la red
+    // oculta: hiddenBusy, hiddenError y hiddenConnected(). Devuelve false si no se lanzó.
+    function connectBySsid(ssid, password, hidden) {
+        if (hiddenProcess.running || ssid.length === 0) return false
         hiddenError = ""
         const command = ["nmcli", "dev", "wifi", "connect", ssid]
         if (password.length > 0) command.push("password", password)
-        command.push("hidden", "yes")
+        if (hidden) command.push("hidden", "yes")
         hiddenProcess.command = command
         hiddenProcess.running = true
+        return true
     }
 
     Process {

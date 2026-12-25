@@ -6,3 +6,4 @@ NetworkIcon 1.0 NetworkIcon.qml
 NetworkStatus 1.0 NetworkStatus.qml
 NetworkView 1.0 NetworkView.qml
 PanelField 1.0 PanelField.qml
+QrButton 1.0 QrButton.qml
