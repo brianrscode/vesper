@@ -15,9 +15,16 @@
 #    ${XDG_CONFIG_HOME:-~/.config}/vesper/backups/<fecha>/. Crea, solo si no
 #    existe, el archivo personal hypr/modules/user.lua o niri/config/user.kdl
 #    (se carga al final y nunca se sobrescribe).
+# 4. Si SDDM es el gestor de inicio de sesión activo, pregunta si instalar el
+#    tema de SDDM de Vesper (--sddm instala sin preguntar, --no-sddm no lo
+#    instala). Usa sudo: copia sddm/vesper a /usr/share/sddm/themes/vesper,
+#    lo activa en /etc/sddm.conf.d/zz-vesper.conf y copia tu avatar a
+#    AccountsService. --sddm solo (o con --local/--version) instala únicamente
+#    el tema.
 #
 # Con --update solo se hace el paso 2: actualiza la shell sin tocar
-# dependencias ni la configuración del compositor (no usa sudo).
+# dependencias ni la configuración del compositor (no usa sudo). Con
+# --update --sddm también reaplica el tema de SDDM.
 #
 # Uso remoto:
 #   curl -fsSL https://raw.githubusercontent.com/brianrscode/vesper/main/install.sh | bash
@@ -76,10 +83,20 @@ COMPOSITOR=""       # hyprland | niri | all; vacío = detectar (y preguntar si h
 # Terminal de la que se lee la respuesta (/dev/tty sirve también con curl | bash).
 PROMPT_TTY="${VESPER_PROMPT_TTY:-/dev/tty}"
 UPDATE=0            # 1 = solo actualizar la shell
+SDDM_CHOICE=""      # yes | no; vacío = preguntar si SDDM está activo
 SRC_ROOT=""         # origen de la instalación (copia local o tarball extraído)
 BACKUP_STAMP=""     # carpeta de respaldo compartida en esta ejecución
 WORK_DIR=""         # descargas temporales
 STAGING_DIR=""      # copia nueva antes del intercambio
+
+# Tema de SDDM (rutas del sistema; solo se escriben con sudo).
+SDDM_THEME="vesper"
+SDDM_THEMES_DIR="/usr/share/sddm/themes"
+SDDM_SYS_CONF_DIR="/usr/lib/sddm/sddm.conf.d"
+SDDM_CONF_DIR="/etc/sddm.conf.d"
+SDDM_MAIN_CONF="/etc/sddm.conf"
+SDDM_CONF_NAME="zz-vesper.conf"
+ACCOUNTS_DIR="/var/lib/AccountsService"
 
 info() { printf '\033[36m[INFO]\033[0m %s\n' "$*"; }
 warn() { printf '\033[33m[WARN]\033[0m %s\n' "$*" >&2; }
@@ -242,7 +259,14 @@ Opciones:
   --skip-config       No toca la configuración de Hyprland ni de niri.
   --compositor NOMBRE Configura solo ese compositor: hyprland, niri o all
                       (ambos). El otro queda intacto y no se pregunta.
+  --sddm              Instala (o reaplica) el tema de SDDM sin preguntar.
+                      Solo, o con --local/--version, instala únicamente el
+                      tema; con --update también actualiza la shell. Usa sudo.
+  --no-sddm           No instala el tema de SDDM ni pregunta.
   -h, --help          Muestra esta ayuda.
+
+Si SDDM es tu gestor de inicio de sesión, al instalar se pregunta si quieres
+el tema de Vesper (sin terminal para preguntar, no se instala).
 
 Sin opciones instala el último release publicado en GitHub.
 
@@ -272,6 +296,14 @@ parse_args() {
                 shift
                 ;;
             --update) UPDATE=1 ;;
+            --sddm)
+                [ "$SDDM_CHOICE" != no ] || die "--sddm y --no-sddm no se combinan."
+                SDDM_CHOICE=yes
+                ;;
+            --no-sddm)
+                [ "$SDDM_CHOICE" != yes ] || die "--sddm y --no-sddm no se combinan."
+                SDDM_CHOICE=no
+                ;;
             --skip-deps) SKIP_DEPS=1 ;;
             --skip-config) SKIP_CONFIG=1 ;;
             --compositor)
@@ -291,6 +323,13 @@ parse_args() {
     if [ -n "$COMPOSITOR" ] && { [ "$UPDATE" -eq 1 ] || [ "$SKIP_CONFIG" -eq 1 ]; }; then
         die "--compositor no se combina con --update ni con --skip-config."
     fi
+}
+
+# 0 si se pidió solo el tema de SDDM: --sddm sin --update, --skip-deps,
+# --skip-config ni --compositor (--local y --version solo eligen el origen).
+sddm_only() {
+    [ "$SDDM_CHOICE" = yes ] && [ "$UPDATE" -eq 0 ] && [ "$SKIP_DEPS" -eq 0 ] \
+        && [ "$SKIP_CONFIG" -eq 0 ] && [ -z "$COMPOSITOR" ]
 }
 
 install_deps() {
@@ -414,10 +453,11 @@ swap_install() {
     rm -rf "$old"
 }
 
-install_shell() {
+# Deja en SRC_ROOT el origen: la copia local o el tarball descargado.
+fetch_source() {
     local src tag
 
-    WORK_DIR="$(mktemp -d)"
+    [ -n "$WORK_DIR" ] || WORK_DIR="$(mktemp -d)"
     case "$MODE" in
         local)
             src="$(resolve_local_source)"
@@ -437,10 +477,14 @@ install_shell() {
     esac
 
     SRC_ROOT="$src"
+}
+
+install_shell() {
+    [ -n "$SRC_ROOT" ] || fetch_source
     mkdir -p "$(dirname "$INSTALL_DIR")"
     STAGING_DIR="$INSTALL_DIR.new.$$"
     mkdir "$STAGING_DIR" || die "No se pudo crear $STAGING_DIR."
-    stage_files "$src"
+    stage_files "$SRC_ROOT"
     swap_install
 
     info "Vesper $(cat "$INSTALL_DIR/version.txt" 2>/dev/null || echo '?') instalado en $INSTALL_DIR"
@@ -469,7 +513,8 @@ install_wrapper() {
     esac
 }
 
-# PIDs de las instancias de quickshell que usan INSTALL_DIR (y solo esa ruta).
+# PIDs de las instancias de quickshell que usan INSTALL_DIR (y solo esa ruta),
+# de la más antigua a la más reciente.
 running_pids() {
     command -v qs >/dev/null || return 0
     command -v python3 >/dev/null || return 0
@@ -480,11 +525,33 @@ try:
     data = json.load(sys.stdin)
 except ValueError:
     sys.exit(0)
-for inst in data:
+found = []
+for inst in data if isinstance(data, list) else []:
     path = inst.get("config_path", "")
-    if path and os.path.realpath(path) == target:
-        print(inst.get("pid", ""))
+    if path and os.path.realpath(path) == target and inst.get("pid"):
+        found.append((str(inst.get("launch_time", "")), int(inst["pid"])))
+for _, pid in sorted(found):
+    print(pid)
 ' "$INSTALL_DIR" || true
+}
+
+# Deja una sola instancia de Vesper: si hay varias (p. ej. la que inició el
+# compositor y la que inició el instalador), cierra todas menos la más reciente.
+ensure_single_instance() {
+    local pids="" count pid i
+
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        pids="$(running_pids)"
+        [ -z "$pids" ] || break
+        sleep 0.5
+    done
+    count="$(printf '%s\n' "$pids" | grep -c .)" || true
+    [ "$count" -gt 1 ] || return 0
+
+    warn "Había $count instancias de Vesper; se deja solo la más reciente."
+    for pid in $(printf '%s\n' "$pids" | sed '$d'); do
+        qs kill --pid "$pid" >/dev/null 2>&1 || kill "$pid" 2>/dev/null || true
+    done
 }
 
 restart_shell() {
@@ -504,8 +571,11 @@ restart_shell() {
             sleep 0.5
         done
     done
-    qs -p "$INSTALL_DIR" -d >/dev/null 2>&1 \
-        || warn "No se pudo reiniciar Vesper; ejecuta: vesper"
+    if ! qs -p "$INSTALL_DIR" -d >/dev/null 2>&1; then
+        warn "No se pudo reiniciar Vesper; ejecuta: vesper"
+        return
+    fi
+    ensure_single_instance
 }
 
 # ---------------------------------------------------------------------------
@@ -740,15 +810,279 @@ configure_compositor() {
     esac
 }
 
+# ---------------------------------------------------------------------------
+# Tema de SDDM (pregunta al instalar; --sddm / --no-sddm; nunca con --update solo)
+# ---------------------------------------------------------------------------
+
+sddm_active() {
+    command -v systemctl >/dev/null || return 1
+    [ "$(systemctl show -p Id --value display-manager.service 2>/dev/null)" = "sddm.service" ]
+}
+
+# Pregunta por la terminal si instalar el tema; deja yes/no en SDDM_CHOICE.
+# Sin terminal, o sin respuesta, no se instala.
+ask_sddm() {
+    local answer=""
+
+    if ! { exec 3<"$PROMPT_TTY"; } 2>/dev/null; then
+        info "SDDM detectado y no hay terminal para preguntar: no se instala su tema."
+        info "Para instalarlo más tarde: install.sh --sddm"
+        SDDM_CHOICE=no
+        return
+    fi
+    info "Tu gestor de inicio de sesión es SDDM. Vesper incluye un tema para él"
+    info "(se instala con sudo en $SDDM_THEMES_DIR/$SDDM_THEME)."
+    printf '¿Instalar el tema de SDDM de Vesper? [s/N]: '
+    IFS= read -r answer <&3 || answer=""
+    exec 3<&-
+    answer="$(printf '%s' "$answer" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+    case "$answer" in
+        s|si|sí|y|yes) SDDM_CHOICE=yes ;;
+        *) SDDM_CHOICE=no; info "No se instala el tema de SDDM (puedes hacerlo luego con --sddm)." ;;
+    esac
+}
+
+# Decide si instalar el tema antes de instalar nada (puede preguntar).
+resolve_sddm() {
+    [ -z "$SDDM_CHOICE" ] || return 0
+    if [ "$UPDATE" -eq 1 ]; then
+        SDDM_CHOICE=no
+    elif sddm_active; then
+        ask_sddm
+    else
+        SDDM_CHOICE=no
+    fi
+}
+
+# Valor de KEY en [SECTION] de un archivo de configuración de SDDM.
+# Imprime el último valor; código 1 si la clave no aparece.
+ini_get() {
+    awk -v sec="[$2]" -v key="$3" '
+        /^[[:space:]]*[#;]/ { next }
+        /^[[:space:]]*\[/ { cur = $0; gsub(/[[:space:]]/, "", cur); next }
+        cur == sec {
+            line = $0
+            sub(/^[[:space:]]+/, "", line)
+            if (line ~ ("^" key "[[:space:]]*=")) {
+                val = line
+                sub(/^[^=]*=[[:space:]]*/, "", val)
+                sub(/[[:space:]\r]+$/, "", val)
+                found = 1
+            }
+        }
+        END { if (found) print val; exit !found }' "$1" 2>/dev/null
+}
+
+# Archivos de configuración de SDDM de menor a mayor prioridad, sin el de Vesper.
+sddm_config_files() {
+    local f
+    for f in "$SDDM_SYS_CONF_DIR"/* "$SDDM_CONF_DIR"/*; do
+        [ -f "$f" ] && [ "$f" != "$SDDM_CONF_DIR/$SDDM_CONF_NAME" ] && printf '%s\n' "$f"
+    done
+    [ ! -f "$SDDM_MAIN_CONF" ] || printf '%s\n' "$SDDM_MAIN_CONF"
+}
+
+# Valor efectivo de SECTION/KEY sin contar el archivo de Vesper; código 1 si no está.
+sddm_effective() {
+    local f value="" found=1 v
+    while IFS= read -r f; do
+        if v="$(ini_get "$f" "$1" "$2")"; then
+            value="$v"
+            found=0
+        fi
+    done < <(sddm_config_files)
+    printf '%s\n' "$value"
+    return "$found"
+}
+
+# Añade QML_XHR_ALLOW_FILE_READ=1 (lectura de la batería) a la lista de
+# variables del greeter ($1, separada por comas) sin perder las que ya hay.
+greeter_env_merge() {
+    local env="$1" var="QML_XHR_ALLOW_FILE_READ=1"
+    case ",$env," in
+        *",$var,"*) printf '%s\n' "$env" ;;
+        ",,") printf '%s\n' "$var" ;;
+        *) printf '%s,%s\n' "${env%,}" "$var" ;;
+    esac
+}
+
+# Contenido de zz-vesper.conf. $1: GreeterEnvironment, $2: CursorTheme (o vacío).
+sddm_vesper_conf() {
+    printf '# Generado por el instalador de Vesper. Para volver al tema anterior:\n'
+    printf '#   sudo rm %s\n\n' "$SDDM_CONF_DIR/$SDDM_CONF_NAME"
+    printf '[General]\nGreeterEnvironment=%s\n\n' "$1"
+    printf '[Theme]\nCurrent=%s\n' "$SDDM_THEME"
+    [ -z "$2" ] || printf 'CursorTheme=%s\n' "$2"
+}
+
+# Pone Icon=$1 en la sección [User] de un archivo de AccountsService (entrada
+# por stdin, resultado por stdout). Conserva las demás claves y secciones; si
+# no hay sección [User], la crea.
+accounts_set_icon() {
+    awk -v icon="$1" '
+        function add() { if (in_user && !done) { print "Icon=" icon; done = 1 } }
+        /^[[:space:]]*\[.*\][[:space:]]*$/ {
+            add()
+            in_user = ($0 ~ /^[[:space:]]*\[User\][[:space:]]*$/)
+            if (in_user) seen = 1
+            print
+            next
+        }
+        in_user && /^[[:space:]]*Icon[[:space:]]*=/ {
+            if (!done) { print "Icon=" icon; done = 1 }
+            next
+        }
+        { print }
+        END {
+            add()
+            if (!seen) {
+                if (NR > 0) print ""
+                print "[User]"
+                print "Icon=" icon
+            }
+        }'
+}
+
+# Imagen de perfil del usuario: avatarPath de los ajustes de Vesper, si no
+# ~/.face.icon y si no ~/.face. Código 1 si no hay ninguna legible.
+user_avatar() {
+    local settings="$CONFIG_HOME/vesper/settings.json" path="" f
+
+    if [ -f "$settings" ] && command -v python3 >/dev/null; then
+        path="$(python3 -c '
+import json, os, sys
+from urllib.parse import unquote, urlparse
+try:
+    with open(sys.argv[1]) as fh:
+        p = json.load(fh).get("avatarPath") or ""
+except (OSError, ValueError, AttributeError):
+    sys.exit(0)
+if not isinstance(p, str):
+    sys.exit(0)
+if p.startswith("file://"):
+    p = unquote(urlparse(p).path)
+print(os.path.expanduser(p))
+' "$settings" 2>/dev/null)" || path=""
+    fi
+    for f in "$path" "$HOME/.face.icon" "$HOME/.face"; do
+        if [ -n "$f" ] && [ -f "$f" ] && [ -r "$f" ]; then
+            printf '%s\n' "$f"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Comprueba que el tema del origen esté completo antes de tocar el sistema.
+validate_sddm_theme() {
+    local dir="$1" f
+    for f in metadata.desktop theme.conf Main.qml components/qmldir fonts/PirataOne-Regular.ttf; do
+        [ -f "$dir/$f" ] || { warn "Al tema de SDDM le falta $f."; return 1; }
+    done
+    [ "$(ini_get "$dir/metadata.desktop" SddmGreeterTheme MainScript)" = "Main.qml" ] \
+        && [ "$(ini_get "$dir/metadata.desktop" SddmGreeterTheme QtVersion)" = "6" ] \
+        && [ "$(ini_get "$dir/metadata.desktop" SddmGreeterTheme Theme-Id)" = "$SDDM_THEME" ] \
+        || { warn "metadata.desktop del tema de SDDM no es válido."; return 1; }
+}
+
+# Copia tu avatar a AccountsService, de donde lo lee SDDM (el greeter no puede
+# entrar a tu carpeta personal).
+install_sddm_avatar() {
+    local user="${USER:-$(id -un)}" avatar users_file tmp
+
+    if ! avatar="$(user_avatar)"; then
+        warn "No se encontró tu foto de perfil (ajuste de Vesper, ~/.face.icon o ~/.face):"
+        warn "SDDM mostrará la inicial de tu usuario."
+        return 0
+    fi
+    sudo install -D -m 644 "$avatar" "$ACCOUNTS_DIR/icons/$user" \
+        || { warn "No se pudo copiar tu avatar a $ACCOUNTS_DIR/icons/$user."; return 0; }
+
+    users_file="$ACCOUNTS_DIR/users/$user"
+    tmp="$WORK_DIR/accounts-user"
+    { sudo cat "$users_file" 2>/dev/null || true; } | accounts_set_icon "$ACCOUNTS_DIR/icons/$user" >"$tmp" \
+        && sudo install -d -m 700 "$ACCOUNTS_DIR/users" \
+        && sudo install -m 600 "$tmp" "$users_file" \
+        || { warn "No se pudo actualizar $users_file."; return 0; }
+    info "SDDM: avatar copiado desde $avatar"
+}
+
+install_sddm_theme() {
+    local src="$SRC_ROOT/sddm/$SDDM_THEME" dest="$SDDM_THEMES_DIR/$SDDM_THEME"
+    local stage="$SDDM_THEMES_DIR/.$SDDM_THEME.new.$$" old="$SDDM_THEMES_DIR/.$SDDM_THEME.old.$$"
+    local conf="$SDDM_CONF_DIR/$SDDM_CONF_NAME" genv cursor tmp current
+
+    if [ ! -d "$src" ]; then
+        warn "Esta versión no trae el tema de SDDM; se omite."
+        return 0
+    fi
+    validate_sddm_theme "$src" || { warn "No se instaló el tema de SDDM."; return 0; }
+    if ! command -v sddm-greeter-qt6 >/dev/null && [ ! -x /usr/bin/sddm-greeter-qt6 ]; then
+        warn "No se encontró sddm-greeter-qt6: el tema necesita SDDM 0.21 o posterior con Qt 6."
+        warn "No se instaló el tema de SDDM."
+        return 0
+    fi
+
+    info "Instalando el tema de SDDM (usa sudo)"
+    sddm_active || warn "SDDM no es tu gestor de inicio de sesión activo: el tema no se verá hasta que lo uses."
+    sudo -v || { warn "Sin sudo no se puede instalar el tema de SDDM."; return 0; }
+    [ -n "$WORK_DIR" ] || WORK_DIR="$(mktemp -d)"
+
+    # Copia preparada y luego intercambio, para no dejar un tema a medias.
+    sudo mkdir -p "$SDDM_THEMES_DIR" \
+        && sudo cp -R "$src" "$stage" \
+        && sudo chmod -R u=rwX,go=rX "$stage" \
+        || { sudo rm -rf "$stage"; warn "No se pudo copiar el tema a $SDDM_THEMES_DIR."; return 0; }
+    if [ -e "$dest" ]; then
+        sudo mv "$dest" "$old" || { sudo rm -rf "$stage"; warn "No se pudo reemplazar $dest."; return 0; }
+    fi
+    if ! sudo mv "$stage" "$dest"; then
+        [ ! -e "$old" ] || sudo mv "$old" "$dest"
+        sudo rm -rf "$stage"
+        warn "No se pudo colocar el tema en $dest; se dejó el anterior."
+        return 0
+    fi
+    [ ! -e "$old" ] || sudo rm -rf "$old"
+    info "SDDM: tema instalado en $dest"
+
+    # Activarlo sin tocar otros archivos de SDDM: un archivo propio en sddm.conf.d.
+    genv="$(greeter_env_merge "$(sddm_effective General GreeterEnvironment || true)")"
+    cursor="$(sddm_effective Theme CursorTheme || true)"
+    tmp="$WORK_DIR/$SDDM_CONF_NAME"
+    sddm_vesper_conf "$genv" "$cursor" >"$tmp"
+    sudo install -d -m 755 "$SDDM_CONF_DIR" && sudo install -m 644 "$tmp" "$conf" \
+        || { warn "No se pudo escribir $conf: el tema quedó instalado pero no activo."; return 0; }
+    info "SDDM: tema activado en $conf"
+
+    current="$(ini_get "$SDDM_MAIN_CONF" Theme Current || true)"
+    if [ -n "$current" ] && [ "$current" != "$SDDM_THEME" ]; then
+        warn "$SDDM_MAIN_CONF elige el tema '$current' y puede tener prioridad;"
+        warn "si SDDM no muestra el tema de Vesper, cambia ahí Current=$SDDM_THEME."
+    fi
+
+    install_sddm_avatar
+
+    info "Vista previa (sin cerrar sesión): sddm-greeter-qt6 --test-mode --theme $dest"
+    info "Para volver al tema anterior: sudo rm $conf"
+}
+
 main() {
     parse_args "$@"
     [ "$EUID" -ne 0 ] || die "No ejecutes como root: el script usa sudo."
 
     trap cleanup EXIT
 
+    if sddm_only; then
+        info "Instalando solo el tema de SDDM (--sddm)."
+        fetch_source
+        install_sddm_theme
+        return
+    fi
+
     if [ "$UPDATE" -eq 0 ] && [ "$SKIP_CONFIG" -eq 0 ]; then
         resolve_compositor
     fi
+    resolve_sddm
 
     if [ "$UPDATE" -eq 1 ]; then
         info "Actualizando solo la shell (--update): sin dependencias ni configuración del compositor."
@@ -769,7 +1103,10 @@ main() {
         configure_compositor
     fi
 
+    [ "$SDDM_CHOICE" != yes ] || install_sddm_theme
+
     restart_shell
 }
 
-main "$@"
+# VESPER_INSTALL_SOURCE_ONLY=1 carga las funciones sin ejecutar nada (pruebas).
+[ "${VESPER_INSTALL_SOURCE_ONLY:-0}" = 1 ] || main "$@"
