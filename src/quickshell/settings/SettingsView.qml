@@ -279,6 +279,49 @@ Item {
                             }
                         }
                     }
+
+                    Column {
+                        width: parent.width
+                        spacing: 8
+
+                        Text {
+                            text: I18n.t("settings.lockscreen")
+                            color: Theme.text
+                            font.family: Theme.fontMono
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                        }
+
+                        // Animación de murciélagos al desbloquear (activada por defecto).
+                        Rectangle {
+                            width: parent.width
+                            height: 44
+                            radius: 12
+                            color: Theme.surfaceHigh
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 14
+                                anchors.right: unlockToggle.left
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: I18n.t("settings.unlockAnimation")
+                                color: Theme.text
+                                font.family: Theme.fontMono
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+
+                            ToggleSwitch {
+                                id: unlockToggle
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                checked: Settings.unlockAnimation
+                                onToggled: Settings.setValue("unlockAnimation", Settings.unlockAnimation ? "false" : "true")
+                            }
+                        }
+                    }
                 }
             }
         }

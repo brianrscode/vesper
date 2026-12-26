@@ -15,8 +15,12 @@ Singleton {
     property string passwordText: ""
     property string errorMessage: ""
     property bool powerMenuOpen: false
+    // Contenido de cada superficie de bloqueo (para capturarlo al desbloquear).
+    property var lockContents: []
 
     function lock() {
+        // Si se vuelve a bloquear a mitad de la animación de desbloqueo, se corta.
+        if (unlockAnimation.busy) unlockAnimation.finish()
         root.powerMenuOpen = false
         root.errorMessage = ""
         root.passwordText = ""
@@ -24,7 +28,7 @@ Singleton {
     }
 
     function authenticate() {
-        if (root.authenticating || root.passwordText === "") return
+        if (root.authenticating || unlockAnimation.waiting || root.passwordText === "") return
         root.authenticating = true
         root.errorMessage = ""
         if (!pam.start()) {
@@ -38,11 +42,36 @@ Singleton {
         if (success) {
             root.passwordText = ""
             root.powerMenuOpen = false
+            // Con la animación activada, desbloquea UnlockAnimation (unlockRequested)
+            // cuando las capas ya muestran la captura de cada pantalla.
+            if (Settings.unlockAnimation && unlockAnimation.begin(root.lockContentsByScreen())) return
             root.locked = false
         } else {
             root.passwordText = ""
             root.errorMessage = I18n.t("lockscreen.invalidPassword")
         }
+    }
+
+    // nombre de pantalla -> contenido de su superficie de bloqueo.
+    function lockContentsByScreen(): var {
+        const items = {}
+        for (const item of root.lockContents)
+            if (item.screenName !== "") items[item.screenName] = item
+        return items
+    }
+
+    function registerLockContent(item: var): void {
+        root.lockContents = root.lockContents.concat([item])
+    }
+
+    function unregisterLockContent(item: var): void {
+        root.lockContents = root.lockContents.filter(other => other !== item)
+    }
+
+    UnlockAnimation {
+        id: unlockAnimation
+        armed: root.locked && Settings.unlockAnimation
+        onUnlockRequested: root.locked = false
     }
 
     PamContext {
@@ -70,11 +99,17 @@ Singleton {
 
         surface: Component {
             WlSessionLockSurface {
+                id: lockSurface
                 color: Theme.base
 
                 Rectangle {
+                    id: lockContent
                     anchors.fill: parent
                     color: Theme.base
+
+                    readonly property string screenName: lockSurface.screen ? lockSurface.screen.name : ""
+
+                    Component.onDestruction: root.unregisterLockContent(lockContent)
 
                     // Manchas de color del fondo (degradados radiales).
                     // Cada una es un círculo que se desvanece hacia transparente.
@@ -439,7 +474,10 @@ Singleton {
                         onCloseRequested: root.powerMenuOpen = false
                     }
 
-                    Component.onCompleted: passwordInput.forceActiveFocus()
+                    Component.onCompleted: {
+                        root.registerLockContent(lockContent)
+                        passwordInput.forceActiveFocus()
+                    }
                 }
             }
         }

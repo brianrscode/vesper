@@ -21,6 +21,8 @@ Singleton {
     readonly property string clockFace: typeof values.clockFace === "string" ? values.clockFace : ""
     // Última versión remota de la que ya se avisó (para no repetir la notificación).
     readonly property string lastNotifiedVersion: typeof values.lastNotifiedVersion === "string" ? values.lastNotifiedVersion : ""
+    // Animación de murciélagos al desbloquear. Se guarda como "true"/"false"; activada por defecto.
+    readonly property bool unlockAnimation: values.unlockAnimation !== "false" && values.unlockAnimation !== false
 
     signal changed()
 

@@ -5,3 +5,7 @@ LockscreenController 1.0 LockscreenController.qml
 IdleController 1.0 IdleController.qml
 LockStatus 1.0 LockStatus.qml
 LockPowerMenu 1.0 LockPowerMenu.qml
+UnlockAnimation 1.0 UnlockAnimation.qml
+UnlockOverlay 1.0 UnlockOverlay.qml
+BatSwarm 1.0 BatSwarm.qml
+Bat 1.0 Bat.qml

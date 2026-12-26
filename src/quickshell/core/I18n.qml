@@ -162,7 +162,9 @@ Singleton {
                 avatar: "Avatar",
                 language: "Language",
                 wallpaperDir: "Wallpaper directory",
-                about: "About"
+                about: "About",
+                lockscreen: "Lock screen",
+                unlockAnimation: "Bat animation on unlock"
             }),
             update: ({
                 installed: "Installed version",
@@ -347,7 +349,9 @@ Singleton {
                 avatar: "Avatar",
                 language: "Idioma",
                 wallpaperDir: "Directorio de fondos",
-                about: "Acerca de"
+                about: "Acerca de",
+                lockscreen: "Pantalla de bloqueo",
+                unlockAnimation: "Animación de murciélagos al desbloquear"
             }),
             update: ({
                 installed: "Versión instalada",
