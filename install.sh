@@ -84,6 +84,9 @@ COMPOSITOR=""       # hyprland | niri | all; vacío = detectar (y preguntar si h
 PROMPT_TTY="${VESPER_PROMPT_TTY:-/dev/tty}"
 UPDATE=0            # 1 = solo actualizar la shell
 SDDM_CHOICE=""      # yes | no; vacío = preguntar si SDDM está activo
+INSTALL_KEYBINDINGS=1
+TUI_REQUESTED=1      # se desactiva cuando se pasan opciones CLI
+FULL_INSTALL=0      # 1 = la TUI pidió instalación completa (aunque incluya el tema SDDM)
 SRC_ROOT=""         # origen de la instalación (copia local o tarball extraído)
 BACKUP_STAMP=""     # carpeta de respaldo compartida en esta ejecución
 WORK_DIR=""         # descargas temporales
@@ -265,6 +268,9 @@ Opciones:
   --no-sddm           No instala el tema de SDDM ni pregunta.
   -h, --help          Muestra esta ayuda.
 
+Sin opciones y con Python/curses disponible se abre una TUI; si no, se usa
+el flujo no interactivo existente.
+
 Si SDDM es tu gestor de inicio de sesión, al instalar se pregunta si quieres
 el tema de Vesper (sin terminal para preguntar, no se instala).
 
@@ -278,6 +284,7 @@ EOF
 }
 
 parse_args() {
+    [ $# -eq 0 ] || TUI_REQUESTED=0
     while [ $# -gt 0 ]; do
         case "$1" in
             --local)
@@ -325,10 +332,166 @@ parse_args() {
     fi
 }
 
+# Ruta de tui.py junto a install.sh (ejecución desde el repositorio).
+tui_path() {
+    local script="${BASH_SOURCE[0]:-}" dir
+    if [ -n "$script" ] && [ -f "$script" ]; then
+        dir="$(cd "$(dirname "$script")" && pwd -P)"
+        [ -f "$dir/tui.py" ] && { printf '%s\n' "$dir/tui.py"; return 0; }
+    fi
+    return 1
+}
+
+# Descarga tui.py en WORK_DIR desde la misma referencia que se instalará (el
+# tag de --version o del último release); si esa versión no la trae, desde main.
+# Imprime la ruta; código 1 si no se pudo descargar.
+fetch_tui() {
+    local dest="$WORK_DIR/tui.py" ref="" refs=()
+    command -v curl >/dev/null || return 1
+    case "$MODE" in
+        version) refs+=("$VERSION_TAG") ;;
+        release) ref="$(latest_tag 2>/dev/null)" && [ -n "$ref" ] && refs+=("$ref") ;;
+    esac
+    refs+=(main)
+    for ref in "${refs[@]}"; do
+        if curl -fsSL --retry 3 --connect-timeout 15 \
+            "https://raw.githubusercontent.com/$REPO/$ref/tui.py" -o "$dest" 2>/dev/null; then
+            printf '%s\n' "$dest"
+            return 0
+        fi
+    done
+    rm -f "$dest"
+    return 1
+}
+
+# 0 si hay una terminal real para la TUI (curses no funciona con archivos).
+tui_tty_ok() {
+    { exec 3<"$PROMPT_TTY"; } 2>/dev/null || return 1
+    if [ -t 3 ]; then exec 3<&-; return 0; fi
+    exec 3<&-
+    return 1
+}
+
+# 0 si "Repositorio local" tiene sentido: install.sh está dentro del repositorio.
+tui_local_available() {
+    local script="${BASH_SOURCE[0]:-}"
+    [ "$MODE" = local ] && return 0
+    [ -n "$script" ] && [ -f "$script" ] \
+        && [ -f "$(dirname "$script")/src/quickshell/shell.qml" ]
+}
+
+# Traduce la selección de la TUI (JSON) a las mismas variables que dejan las
+# opciones de línea de comandos:
+#   update  = --update [--local | --version TAG]
+#   sddm    = --sddm   [--local | --version TAG]
+#   install = instalación normal con --skip-deps, --skip-config,
+#             --compositor, keybindings y --sddm/--no-sddm (detect = preguntar)
+apply_tui_result() {
+    local file="$1" lines key value
+    local action="" source="" version="" deps=yes config=yes compositor=auto
+    local keybindings=yes sddm=detect
+
+    lines="$(python3 - "$file" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+if not isinstance(data, dict):
+    sys.exit(1)
+for key, value in data.items():
+    value = str(value)
+    if "\n" in value or "\n" in key or "=" in key:
+        sys.exit(1)
+    print(f"{key}={value}")
+PY
+)" || die "La TUI devolvió una selección ilegible; no se instaló nada."
+
+    while IFS='=' read -r key value; do
+        case "$key" in
+            action) action="$value" ;;
+            source) source="$value" ;;
+            version) version="$value" ;;
+            install_deps) deps="$value" ;;
+            install_config) config="$value" ;;
+            compositor) compositor="$value" ;;
+            install_keybindings) keybindings="$value" ;;
+            install_sddm) sddm="$value" ;;
+        esac
+    done <<< "$lines"
+
+    case "$source" in
+        release|local) VERSION_TAG="" ;;
+        version)
+            case "$version" in [0-9]*) version="v$version" ;; esac
+            [[ "$version" =~ ^v[0-9A-Za-z._-]+$ ]] || die "La TUI devolvió una versión no válida: '$version'."
+            VERSION_TAG="$version"
+            ;;
+        *) die "La TUI devolvió un origen desconocido: '$source'." ;;
+    esac
+    MODE="$source"
+
+    # Punto de partida: lo mismo que sin opciones.
+    UPDATE=0; SKIP_DEPS=0; SKIP_CONFIG=0; COMPOSITOR=""; SDDM_CHOICE=""
+    INSTALL_KEYBINDINGS=1; FULL_INSTALL=0
+    case "$action" in
+        update) UPDATE=1 ;;
+        sddm) SDDM_CHOICE=yes ;;
+        install)
+            FULL_INSTALL=1
+            [ "$deps" = yes ] || SKIP_DEPS=1
+            case "$compositor" in
+                auto) ;;
+                hyprland|niri|all) COMPOSITOR="$compositor" ;;
+                none) config=no ;;
+                *) die "La TUI devolvió un compositor desconocido: '$compositor'." ;;
+            esac
+            if [ "$config" != yes ]; then
+                SKIP_CONFIG=1
+                COMPOSITOR=""
+            fi
+            [ "$keybindings" = yes ] || INSTALL_KEYBINDINGS=0
+            case "$sddm" in
+                yes|no) SDDM_CHOICE="$sddm" ;;
+                detect) ;;
+                *) die "La TUI devolvió una opción de SDDM desconocida: '$sddm'." ;;
+            esac
+            ;;
+        *) die "La TUI devolvió una acción desconocida: '$action'." ;;
+    esac
+}
+
+# Sin opciones y con terminal, abre la TUI. Si no se puede abrir (sin Python,
+# curses o terminal), sigue con el flujo de siempre. Si el usuario cancela,
+# termina sin cambios; si la TUI falla, aborta sin instalar nada.
+run_tui() {
+    local tui result tui_rc=0 tui_args
+    [ "$TUI_REQUESTED" -eq 1 ] || return 0
+    tui_tty_ok || return 0
+    command -v python3 >/dev/null || return 0
+    python3 -c 'import curses' >/dev/null 2>&1 || return 0
+    [ -n "$WORK_DIR" ] || WORK_DIR="$(mktemp -d)"
+    tui="$(tui_path || fetch_tui || true)"
+    if [ -z "$tui" ]; then
+        warn "No se pudo obtener la TUI; se sigue con el instalador sin interfaz."
+        return 0
+    fi
+
+    result="$WORK_DIR/tui-result.json"
+    tui_args=(--result "$result")
+    if tui_local_available; then tui_args+=(--local-available); fi
+    python3 "$tui" "${tui_args[@]}" <"$PROMPT_TTY" >"$PROMPT_TTY" || tui_rc=$?
+    case "$tui_rc" in
+        0) ;;
+        2) info "Instalación cancelada: no se cambió nada."; exit 0 ;;
+        *) die "La TUI terminó con un error (código $tui_rc); no se instaló nada. Vuelve a intentarlo o usa las opciones (install.sh --help)." ;;
+    esac
+    [ -s "$result" ] || die "La TUI no devolvió ninguna selección; no se instaló nada."
+    apply_tui_result "$result"
+}
+
 # 0 si se pidió solo el tema de SDDM: --sddm sin --update, --skip-deps,
 # --skip-config ni --compositor (--local y --version solo eligen el origen).
+# La acción "Instalar" de la TUI con el tema SDDM nunca es solo el tema.
 sddm_only() {
-    [ "$SDDM_CHOICE" = yes ] && [ "$UPDATE" -eq 0 ] && [ "$SKIP_DEPS" -eq 0 ] \
+    [ "$FULL_INSTALL" -eq 0 ] && [ "$SDDM_CHOICE" = yes ] && [ "$UPDATE" -eq 0 ] && [ "$SKIP_DEPS" -eq 0 ] \
         && [ "$SKIP_CONFIG" -eq 0 ] && [ -z "$COMPOSITOR" ]
 }
 
@@ -664,7 +827,13 @@ install_base_config() {
         backup="$BACKUP_ROOT/$BACKUP_STAMP/$(basename "$dir")"
     fi
 
-    base_list="$(cd "$src" && find . -type f | sed 's#^\./##' | sort)"
+    if [ "$INSTALL_KEYBINDINGS" -eq 1 ]; then
+        base_list="$(cd "$src" && find . -type f | sed 's#^\./##' | sort)"
+    else
+        base_list="$(cd "$src" && find . -type f \
+            ! -path './modules/keybindings.lua' ! -path './config/keybinds.kdl' \
+            | sed 's#^\./##' | sort)"
+    fi
     while IFS= read -r rel; do
         f="$dir/$rel"
         [ -e "$f" ] || [ -L "$f" ] || WRITTEN+=("$f")
@@ -674,6 +843,12 @@ install_base_config() {
         cp --remove-destination "$src/$rel" "$f" || die "No se pudo escribir $f."
     done <<< "$base_list"
     BASE_LIST="$base_list"
+    if [ "$INSTALL_KEYBINDINGS" -eq 0 ]; then
+        case "$name" in
+            hyprland) sed -i '/require("modules\.keybindings")/d' "$dir/hyprland.lua" ;;
+            niri) sed -i '/include "config\/keybinds\.kdl"/d' "$dir/config.kdl" ;;
+        esac
+    fi
     info "$name: configuración base de Vesper instalada en $dir"
 
     f="$dir/$user_rel"
@@ -1071,6 +1246,7 @@ main() {
     [ "$EUID" -ne 0 ] || die "No ejecutes como root: el script usa sudo."
 
     trap cleanup EXIT
+    run_tui
 
     if sddm_only; then
         info "Instalando solo el tema de SDDM (--sddm)."
