@@ -66,6 +66,8 @@ Opciones (con `curl … | bash -s -- <opciones>` o `./install.sh <opciones>` des
 | `--skip-deps`         | No instala paquetes del sistema                                             |
 | `--skip-config`       | No toca la configuración del compositor                                     |
 | `--compositor NOMBRE` | Configura solo `hyprland`, `niri` o `all` (ambos); el otro queda intacto    |
+| `--sddm`              | Instala o reaplica el tema de SDDM sin preguntar (solo, instala solo eso)   |
+| `--no-sddm`           | No instala el tema de SDDM ni pregunta                                      |
 
 Qué hace:
 
@@ -76,7 +78,10 @@ Qué hace:
   archivos a medias.
 - Crea `~/.local/bin/vesper` (ejecuta `qs -p ~/.local/share/vesper`). Ese directorio debe
   estar en tu `PATH`. Con él, `vesper` inicia la shell y `vesper ipc call …` la controla.
-- Si Vesper ya estaba corriendo desde esa carpeta, lo reinicia.
+- Si SDDM es tu gestor de inicio de sesión, pregunta si quieres el tema de Vesper para él
+  (ver [Tema de SDDM](#tema-de-sddm)).
+- Si Vesper ya estaba corriendo desde esa carpeta, lo reinicia (y se asegura de que quede
+  una sola instancia).
 
 Tus ajustes, estado y caché viven fuera de la instalación (`~/.config/vesper`,
 `~/.local/state/vesper`, `~/.cache/vesper`) y no se pierden al actualizar.
@@ -127,6 +132,49 @@ cp -a ~/.config/vesper/backups/<fecha>/hypr/. ~/.config/hypr/
 cp -a ~/.config/vesper/backups/<fecha>/niri/. ~/.config/niri/
 ```
 
+### Tema de SDDM
+
+Vesper incluye un tema para [SDDM](https://github.com/sddm/sddm), la pantalla de inicio de
+sesión: el mismo fondo oscuro, reloj, fecha, tu foto de perfil, campo de contraseña, selector
+de escritorio (Hyprland, niri…), cambio de usuario y botones de suspender, reiniciar y apagar.
+El formulario aparece en el monitor principal; los demás muestran solo el fondo. Necesita
+SDDM 0.21 o posterior con Qt 6 (`sddm-greeter-qt6`).
+
+Al instalar, si SDDM es tu gestor de inicio de sesión activo, el instalador pregunta si
+quieres el tema (por defecto no; sin terminal para preguntar, no lo instala). Con `--sddm`
+lo instala sin preguntar y con `--no-sddm` no pregunta. Usa `sudo` para:
+
+- Copiar el tema a `/usr/share/sddm/themes/vesper`.
+- Activarlo con su propio archivo, `/etc/sddm.conf.d/zz-vesper.conf`. No modifica ningún otro
+  archivo de SDDM; conserva tu tema de cursor y las variables del greeter que ya tuvieras.
+- Copiar tu foto de perfil a `/var/lib/AccountsService/icons/$USER`, de donde la lee SDDM
+  (no puede entrar a tu carpeta personal). Usa la imagen elegida en los ajustes de Vesper; si
+  no hay, `~/.face.icon` o `~/.face`. Sin foto, se muestra la inicial de tu usuario.
+
+El idioma sigue al del sistema (español o inglés). Para fijarlo, crea
+`/usr/share/sddm/themes/vesper/theme.conf.user` con `[General]` y `language=es` (o `en`).
+
+`--update` no toca el tema (no usa `sudo`). Para reaplicarlo tras actualizar, o para cambiar
+la foto de perfil:
+
+```bash
+./install.sh --sddm                  # solo el tema (desde el último release)
+./install.sh --local --sddm          # solo el tema, desde tu copia del repo
+./install.sh --update --sddm         # actualiza la shell y el tema
+```
+
+Para verlo sin cerrar sesión (abre una ventana de prueba; ciérrala al terminar):
+
+```bash
+sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/vesper
+```
+
+Para volver al tema anterior:
+
+```bash
+sudo rm /etc/sddm.conf.d/zz-vesper.conf
+```
+
 ### Actualizar
 
 Vesper revisa los releases de GitHub cada 6 horas y avisa una vez por versión nueva. En
@@ -134,8 +182,8 @@ Vesper revisa los releases de GitHub cada 6 horas y avisa una vez por versión n
 abre una terminal que ejecuta el instalador de esa versión con `--update`.
 
 Actualizar no es instalar: `--update` solo reemplaza la shell en `~/.local/share/vesper`.
-No instala paquetes, no pide `sudo` y no toca la configuración de Hyprland ni de niri.
-Para actualizar a mano:
+No instala paquetes, no pide `sudo` y no toca la configuración de Hyprland ni de niri, ni el
+tema de SDDM (para eso, `--update --sddm`). Para actualizar a mano:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/brianrscode/vesper/main/install.sh | bash -s -- --update
