@@ -17,10 +17,14 @@ Singleton {
     property bool powerMenuOpen: false
     // Contenido de cada superficie de bloqueo (para capturarlo al desbloquear).
     property var lockContents: []
+    // Se fija en lock(): si la animación estaba activada (con sus capas ya creadas).
+    property bool animateUnlock: false
 
     function lock() {
         // Si se vuelve a bloquear a mitad de la animación de desbloqueo, se corta.
         if (unlockAnimation.busy) unlockAnimation.finish()
+        // La animación solo se usa si sus capas ya existían antes de este bloqueo.
+        root.animateUnlock = Settings.unlockAnimation
         root.powerMenuOpen = false
         root.errorMessage = ""
         root.passwordText = ""
@@ -44,7 +48,7 @@ Singleton {
             root.powerMenuOpen = false
             // Con la animación activada, desbloquea UnlockAnimation (unlockRequested)
             // cuando las capas ya muestran la captura de cada pantalla.
-            if (Settings.unlockAnimation && unlockAnimation.begin(root.lockContentsByScreen())) return
+            if (root.animateUnlock && unlockAnimation.begin(root.lockContentsByScreen())) return
             root.locked = false
         } else {
             root.passwordText = ""
@@ -70,7 +74,8 @@ Singleton {
 
     UnlockAnimation {
         id: unlockAnimation
-        armed: root.locked && Settings.unlockAnimation
+        armed: Settings.unlockAnimation
+        sessionLocked: root.locked
         onUnlockRequested: root.locked = false
     }
 

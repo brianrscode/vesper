@@ -6,7 +6,11 @@ import QtQuick
 
 // Animación de desbloqueo con murciélagos (A = lock screen, B = escritorio).
 //
-//   1. Mientras `armed`, ya existe una capa Overlay transparente por pantalla (sin entrada).
+//   1. Mientras `armed` (animación activada), ya existe una capa Overlay transparente por
+//      pantalla (sin entrada), creada ANTES de bloquear: crear capas en el mismo momento
+//      en que se bloquea la sesión hizo que niri desconectara a Vesper (pantalla roja).
+//      Mientras la sesión está bloqueada la lista de pantallas no cambia, así no se crean
+//      ni destruyen capas con la sesión bloqueada.
 //   2. begin(): captura (grabToImage) la superficie de bloqueo de cada pantalla.
 //   3. Cada capa muestra su captura; cuando todas están pintadas se pide desbloquear
 //      (unlockRequested) UNA vez, así el cambio de lock a capa no se nota.
@@ -16,8 +20,19 @@ import QtQuick
 Scope {
     id: root
 
-    // true mientras la sesión está bloqueada y la animación activada.
+    // true mientras la animación está activada (no depende del bloqueo).
     property bool armed: false
+    // Lo informa Lockscreen; congela la lista de pantallas mientras está bloqueada.
+    property bool sessionLocked: false
+    property var overlayScreens: []
+
+    Binding {
+        target: root
+        property: "overlayScreens"
+        value: Quickshell.screens
+        when: !root.sessionLocked
+        restoreMode: Binding.RestoreNone
+    }
     readonly property int duration: 2000
     readonly property int fallbackMs: 1500
     property int batCount: 80
@@ -151,7 +166,7 @@ Scope {
     }
 
     Variants {
-        model: root.armed || root.busy ? Quickshell.screens : []
+        model: root.armed || root.busy ? root.overlayScreens : []
 
         PanelWindow {
             id: overlay
