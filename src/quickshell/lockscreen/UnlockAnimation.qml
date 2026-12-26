@@ -35,7 +35,7 @@ Scope {
     }
     readonly property int duration: 2000
     readonly property int fallbackMs: 1500
-    property int batCount: 80
+    property int batCount: 70
     property int seed: 1337
 
     // "idle" | "grabbing" | "painting" | "playing"

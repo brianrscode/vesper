@@ -26,7 +26,8 @@ Image {
     y: root.frame.y * root.swarmHeight - height / 2
     rotation: root.frame.rotation
     source: root.sources[root.frame.pose]
-    sourceSize: Qt.size(320, 192)
+    // Lo bastante grande para los murciélagos más grandes (~30 % del alto) sin verse borrosos.
+    sourceSize: Qt.size(512, 307)
     fillMode: Image.Stretch
     smooth: true
     mipmap: true

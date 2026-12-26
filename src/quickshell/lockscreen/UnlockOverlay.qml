@@ -4,7 +4,7 @@ import "BatSwarmLogic.js" as Logic
 // Contenido de una pantalla durante el desbloqueo:
 //   - arriba, la captura de la lock screen (A), recortada desde arriba: su alto baja de
 //     completo a 0 y deja ver debajo el escritorio real (B);
-//   - encima, el enjambre, que esconde el borde entre A y B.
+//   - encima, el enjambre, más denso alrededor del borde entre A y B.
 // Emite `painted` cuando la captura ya se dibujó en pantalla (3 frames + 50 ms).
 Item {
     id: root
@@ -14,7 +14,7 @@ Item {
     property bool running: false
     property int durationMs: 2000
     property int seed: 1337
-    property int batCount: 80
+    property int batCount: 70
 
     readonly property real wipe: Logic.wipeProgress(root.progress)
     property bool isPainted: false

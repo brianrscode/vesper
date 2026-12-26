@@ -43,8 +43,37 @@ TestCase {
             verify(Math.abs(bat.rotation) <= 12, "rotación " + bat.rotation)
             verify(bat.flapMs >= 160 && bat.flapMs <= 240, "aleteo " + bat.flapMs)
         }
-        for (const role of ["lead", "cloud", "edge", "fringe", "trail"])
+        for (const role of ["lead", "cloud", "swarm", "trail"])
             verify(roles[role], "falta el rol " + role)
+    }
+
+    // Tamaños muy distintos en todos los roles: algunos enormes, ninguna fila de iguales.
+    function test_size_variety() {
+        for (const seed of [7, 42, 1337]) {
+            const bats = Logic.generateBats(seed, 70, 16 / 9)
+            const sizes = bats.map(bat => bat.size)
+            const min = Math.min.apply(null, sizes)
+            const max = Math.max.apply(null, sizes)
+            verify(max / min >= 5, "max/min = " + max / min)
+            // Alto del murciélago respecto al alto de la pantalla.
+            verify(bats.some(bat => bat.size * Logic.BAT_RATIO >= 0.2), "ningún murciélago grande")
+            verify(max * Logic.BAT_RATIO <= 0.3 + 1e-9 && min * Logic.BAT_RATIO >= 0.04 - 1e-9)
+            const distinct = {}
+            for (const size of sizes) distinct[size.toFixed(4)] = true
+            verify(Object.keys(distinct).length > sizes.length * 0.9, "tamaños repetidos")
+            // Sesgada: la mayoría medianos, pocos enormes.
+            const heights = bats.map(bat => bat.size * Logic.BAT_RATIO)
+            const large = heights.filter(h => h >= Logic.LARGE_HEIGHT[0]).length
+            const small = heights.filter(h => h < Logic.MEDIUM_HEIGHT[0]).length
+            verify(large >= 1 && large <= bats.length * 0.35, "grandes: " + large)
+            verify(small >= 1, "ningún murciélago pequeño")
+            verify(bats.length - large - small > bats.length / 2, "la mayoría deben ser medianos")
+            for (const role of ["lead", "cloud", "swarm", "trail"]) {
+                const roleSizes = bats.filter(bat => bat.role === role).map(bat => bat.size)
+                verify(Math.max.apply(null, roleSizes) > Math.min.apply(null, roleSizes) * 1.5,
+                       "rol " + role + " con tamaños casi iguales")
+            }
+        }
     }
 
     function test_density_low_high_low() {
@@ -53,9 +82,10 @@ TestCase {
         const early = Math.max.apply(null, counts.slice(0, 21))   // 0–0.4 s
         const mid = Math.min.apply(null, counts.slice(35, 66))    // 0.7–1.3 s
         const late = Math.max.apply(null, counts.slice(80))       // 1.6–2.0 s
-        verify(early >= 1 && early <= 15, "inicio: " + early)
+        // La nube del borde ya asoma al final de esas ventanas: "pocos" = hasta 1/4.
+        verify(early >= 1 && early <= 20, "inicio: " + early)
         verify(mid >= 35, "fase densa: " + mid)
-        verify(late >= 1 && late <= 15, "final: " + late)
+        verify(late >= 1 && late <= 20, "final: " + late)
         verify(mid > early * 2 && mid > late * 2, "la curva debe ser baja → alta → baja")
     }
 
@@ -85,34 +115,50 @@ TestCase {
         }
     }
 
-    function test_edge_band_hides_wipe_edge() {
+    // En la fase densa hay muchos más murciélagos por unidad de alto cerca del borde
+    // (±15 % del alto) que en el resto de la pantalla.
+    function test_swarm_denser_around_edge() {
         for (const aspect of aspects) {
-            const bats = Logic.generateBats(2024, 80, aspect).filter(bat => bat.role === "edge")
-            let checked = 0
-            for (let step = 0; step <= 200; step++) {
-                const t = step / 200
-                const wipe = Logic.wipeProgress(t)
-                if (wipe <= 0 || wipe >= 1) continue
-                checked++
-                const edgeY = 1 - wipe
-                const states = bats.map(bat => Logic.batState(bat, t, aspect, 2000))
-                for (let i = 0; i <= 240; i++) {
-                    const x = i / 240
-                    // Debe pasar por la parte maciza del ala (no solo por el rectángulo).
-                    const covered = states.some(s => s.visible && s.rotation === 0 && s.pose === 0
-                        && Math.abs(s.x - x) <= Logic.SOLID_HALF_WIDTH * s.w
-                        && edgeY >= s.y - s.h / 2 + Logic.SOLID_TOP * s.h
-                        && edgeY <= s.y - s.h / 2 + Logic.SOLID_BOTTOM * s.h)
-                    verify(covered, "borde visible en x=" + x + " t=" + t + " aspecto " + aspect)
+            for (const seed of [2024, 1337]) {
+                const bats = Logic.generateBats(seed, 70, aspect)
+                let near = 0
+                let far = 0
+                let checked = 0
+                for (let step = 0; step <= 200; step++) {
+                    const t = step / 200
+                    const edgeY = 1 - Logic.wipeProgress(t)
+                    if (edgeY < 0.2 || edgeY > 0.8) continue
+                    checked++
+                    for (const bat of bats) {
+                        const s = Logic.batState(bat, t, aspect, 2000)
+                        if (!s.visible) continue
+                        if (Math.abs(s.y - edgeY) <= 0.15) near++
+                        else far++
+                    }
                 }
+                verify(checked > 20, "pocos pasos en la fase densa: " + checked)
+                verify(far > 0, "también debe haber murciélagos lejos del borde")
+                // La franja del borde mide 0.3 del alto; el resto, 0.7.
+                const ratio = (near / 0.3) / (far / 0.7)
+                verify(ratio >= 3, "densidad borde/resto = " + ratio + " (aspecto " + aspect + ")")
             }
-            verify(checked > 50, "pocos pasos con la cortina en movimiento: " + checked)
         }
+    }
+
+    // Sin filas: las posiciones horizontales de la nube del borde no forman columnas regulares.
+    function test_no_regular_row() {
+        const xs = Logic.generateBats(2024, 70, 16 / 9).filter(bat => bat.role === "swarm")
+            .map(bat => bat.x0).sort((a, b) => a - b)
+        const gaps = []
+        for (let i = 1; i < xs.length; i++) gaps.push(xs[i] - xs[i - 1])
+        const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length
+        const sd = Math.sqrt(gaps.reduce((a, b) => a + (b - mean) * (b - mean), 0) / gaps.length)
+        verify(sd / mean > 0.5, "espaciado demasiado regular: " + sd / mean)
     }
 
     function test_wing_flap() {
         const bats = Logic.generateBats(5, 80, 16 / 9)
-        const flapper = bats.find(bat => bat.pose !== 2 && !bat.glide)
+        const flapper = bats.find(bat => bat.pose !== 2)
         const wrapped = bats.find(bat => bat.pose === 2)
         // Alterna entre alas abiertas (0) y en V (1) cada medio ciclo (80–120 ms).
         const seen = {}

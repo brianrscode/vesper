@@ -11,7 +11,7 @@ Item {
     property real progress: 0
     property int durationMs: 2000
     property int seed: 1337
-    property int count: 80
+    property int count: 70
 
     readonly property real aspect: height > 0 ? width / height : 16 / 9
     readonly property var bats: width > 0 && height > 0 ? Logic.generateBats(root.seed, root.count, root.aspect) : []
