@@ -22,7 +22,7 @@ Scope {
     readonly property real shapeHeight: 56
     readonly property real wingWidth: 88
     readonly property real bodyPadding: 20
-    readonly property real bottomMargin: 48
+    readonly property real bottomMargin: 150
 
     Variants {
         model: Quickshell.screens
