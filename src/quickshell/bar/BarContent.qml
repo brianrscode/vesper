@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Shapes
 import "../clock" as ClockSlice
 import "../workspaces" as WorkspaceSlice
 import "../network" as NetworkSlice
@@ -9,6 +8,7 @@ import "../tray" as TraySlice
 import "../media" as MediaSlice
 import "../audio" as AudioSlice
 import "../core"
+import "../components"
 
 Item {
     id: root
@@ -20,106 +20,21 @@ Item {
     readonly property real wingWidth: 110
     readonly property real barTop: 10
     readonly property real barBottom: 50
-    readonly property string batBarPath: `
-        M ${wingWidth} ${barTop}
-
-        C ${wingWidth * 0.8} ${barTop + 1},
-          ${wingWidth * 0.85} 10,
-          ${wingWidth * 0.70} 1
-
-        C ${wingWidth * 0.40} 1,
-          ${wingWidth * 0.10} 15,
-          15 40
-
-        Q ${wingWidth * 0.28} 30, ${wingWidth * 0.28} 50
-
-        Q ${wingWidth * 0.40} 30, ${wingWidth * 0.46} 55
-
-        Q ${wingWidth * 0.60} 30, ${wingWidth * 0.65} 60
-
-        Q ${wingWidth * 0.77} 30, ${wingWidth} ${barBottom}
-
-        L ${width - wingWidth} ${barBottom}
-
-        Q ${width - wingWidth * 0.77} 30, ${width - wingWidth * 0.65} 60
-
-        Q ${width - wingWidth * 0.60} 30, ${width - wingWidth * 0.46} 55
-
-        Q ${width - wingWidth * 0.40} 30, ${width - wingWidth * 0.28} 50
-
-        Q ${width - wingWidth * 0.28} 30, ${width - 15} 40
-
-        C ${width - wingWidth * 0.10} 15,
-          ${width - wingWidth * 0.40} 1,
-          ${width - wingWidth * 0.70} 2
-
-        C ${width - wingWidth * 0.85} 10,
-          ${width - wingWidth * 0.8} ${barTop + 1},
-          ${width - wingWidth} ${barTop}
-
-        Z
-    `
-
-    Shape {
+    // Silueta de murciélago de la barra (alas incluidas). La figura vive en
+    // components/ para que el OSD de pantalla completa la reutilice a escala.
+    BatWingShape {
         id: wingShape
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         height: 70
+        wingWidth: root.wingWidth
         opacity: root.isModeTarget ? 0 : 1
-        layer.enabled: true
-        layer.samples: 4
 
         Behavior on opacity {
             NumberAnimation {
                 duration: 250
                 easing.type: Easing.OutBack
-            }
-        }
-
-        ShapePath {
-            fillColor: Theme.base
-            strokeColor: Theme.border
-            strokeWidth: 2
-            joinStyle: ShapePath.RoundJoin
-
-            PathSvg {
-                path: root.batBarPath
-            }
-        }
-
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: "#1d1d29"
-            strokeWidth: 1.5
-            capStyle: ShapePath.RoundCap
-
-            PathSvg {
-                path: `
-                    M ${root.wingWidth * 0.70} 2
-                    Q ${root.wingWidth * 0.38} 15, 15 39
-
-                    M ${root.wingWidth * 0.70} 2
-                    Q ${root.wingWidth * 0.40} 22, ${root.wingWidth * 0.27} 50
-
-                    M ${root.wingWidth * 0.70} 2
-                    Q ${root.wingWidth * 0.58} 20, ${root.wingWidth * 0.45} 55
-
-                    M ${root.wingWidth * 0.70} 2
-                    Q ${root.wingWidth * 0.68} 28, ${root.wingWidth * 0.65} 60
-
-                    M ${root.width - root.wingWidth * 0.70} 2
-                    Q ${root.width - root.wingWidth * 0.38} 15, ${root.width - 15} 39
-
-                    M ${root.width - root.wingWidth * 0.70} 2
-                    Q ${root.width - root.wingWidth * 0.40} 22, ${root.width - root.wingWidth * 0.27} 50
-
-                    M ${root.width - root.wingWidth * 0.70} 2
-                    Q ${root.width - root.wingWidth * 0.58} 20, ${root.width - root.wingWidth * 0.45} 55
-
-                    M ${root.width - root.wingWidth * 0.70} 2
-                    Q ${root.width - root.wingWidth * 0.68} 28, ${root.width - root.wingWidth * 0.65} 60
-                `
             }
         }
     }

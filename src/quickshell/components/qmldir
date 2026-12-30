@@ -13,3 +13,4 @@ SectionHeader 1.0 SectionHeader.qml
 ListRow 1.0 ListRow.qml
 ConnectedCard 1.0 ConnectedCard.qml
 MoreMenu 1.0 MoreMenu.qml
+BatWingShape 1.0 BatWingShape.qml
