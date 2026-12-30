@@ -53,6 +53,11 @@ lista: vista, forma (`pill`/`card`/`bare`), posición, foco, si es modal y si se
 - `modal: true` = un clic fuera del panel lo cierra (la ventana cubre la pantalla, transparente,
   y solo captura clics en ese caso). `autoClose` = ms para cerrarse solo (indicadores).
 - Un nombre que no está en el registro se ignora y `Mode` avisa con `console.warn`.
+- Indicadores (volumen, brillo): los slices llaman a `Mode.showIndicator(name)`. Si la pantalla
+  con foco tiene una ventana en pantalla completa (`core/Fullscreen.qml`), `Mode` emite
+  `floatingIndicatorRequested` y el slice `osd/` muestra un popup flotante abajo al centro, en
+  la capa Overlay; la barra no cambia. Si no, se comporta como `Mode.show(name)`. `osd/` no
+  importa otros slices: `shell.qml` le pasa las vistas (`FullscreenOsd.views`).
 
 ## Colores
 

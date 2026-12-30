@@ -11,12 +11,12 @@ Scope {
 
         function brightnessUp(): void {
             BrightnessService.changeBrightness(BrightnessService.brightnessStep)
-            Mode.show("brightness")
+            Mode.showIndicator("brightness")
         }
 
         function brightnessDown(): void {
             BrightnessService.changeBrightness(-BrightnessService.brightnessStep)
-            Mode.show("brightness")
+            Mode.showIndicator("brightness")
         }
     }
 }

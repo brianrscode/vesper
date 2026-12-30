@@ -6,6 +6,11 @@ import "../components"
 // Vista del volumen para la isla dinámica.
 // Conecta SliderRow con AudioService: lee su estado y le envía los cambios del usuario.
 SliderRow {
+    // Qué hacer cuando el usuario interactúa (para que el host no se cierre mientras tanto).
+    // Lo fija quien aloja la vista: la isla usa el valor por defecto (Mode.touch) y el
+    // OSD de pantalla completa lo cambia por el suyo.
+    property var interacted: function () { Mode.touch() }
+
     // Datos que se muestran. Todos son reactivos: cambian solos con las teclas de volumen.
     icon: AudioService.icon
     label: AudioService.vol + "%"
@@ -25,12 +30,12 @@ SliderRow {
     onMoved: newValue => {
         AudioService.setMuted(false)
         AudioService.setVolume(newValue)
-        Mode.touch()
+        interacted()
     }
 
     // Un clic en el ícono alterna el mute.
     onIconClicked: {
         AudioService.setMuted(!AudioService.muted)
-        Mode.touch()
+        interacted()
     }
 }

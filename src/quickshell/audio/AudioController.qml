@@ -17,19 +17,19 @@ Scope {
 
         function toggleMute(): void {
             AudioService.setMuted(!AudioService.muted)
-            Mode.show("volume")
+            Mode.showIndicator("volume")
         }
 
         function volumeUp(): void {
             // Subir el volumen estando en silencio también lo reactiva.
             AudioService.setMuted(false)
             AudioService.changeVolume(AudioService.volumeStep)
-            Mode.show("volume")
+            Mode.showIndicator("volume")
         }
 
         function volumeDown(): void {
             AudioService.changeVolume(-AudioService.volumeStep)
-            Mode.show("volume")
+            Mode.showIndicator("volume")
         }
     }
 }

@@ -20,6 +20,11 @@ QtObject {
     // cierra solo); el resto de la configuración es de shell/.
     property var modes: ({})
 
+    // Se emite cuando un indicador (volumen, brillo) debe mostrarse flotando porque la
+    // pantalla tiene una aplicación en pantalla completa que tapa la isla. Lo escucha
+    // el slice osd/; core no sabe quién lo dibuja.
+    signal floatingIndicatorRequested(string name, var screen)
+
     property Timer autoCloseTimer: Timer {
         repeat: false
         onTriggered: root.close()
@@ -83,6 +88,18 @@ QtObject {
         } else {
             root.autoCloseTimer.stop()
         }
+    }
+
+    // Muestra un indicador breve (volumen, brillo) donde se pueda ver. Se decide en cada
+    // llamada (cada pulsación de tecla): si la pantalla con foco está en pantalla completa,
+    // se pide el indicador flotante y la isla no cambia; si no, se muestra en la isla.
+    function showIndicator(name: string): void {
+        const screen = screenFor()
+        if (Fullscreen.on(screen)) {
+            root.floatingIndicatorRequested(name, screen)
+            return
+        }
+        root.show(name, screen)
     }
 
     // Igual que show, pero si ese modo ya está visible en esa pantalla, lo cierra.

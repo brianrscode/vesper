@@ -1,0 +1,4 @@
+module Vesper.Osd
+
+singleton OsdService 1.0 OsdService.qml
+FullscreenOsd 1.0 FullscreenOsd.qml

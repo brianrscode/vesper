@@ -3,6 +3,7 @@
 //@ pragma UseQApplication
 
 import Quickshell
+import QtQuick
 import "audio" as AudioSlice
 import "brightness" as BrightnessSlice
 import "bluetooth" as BluetoothSlice
@@ -15,6 +16,7 @@ import "lockscreen" as LockscreenSlice
 import "network" as NetworkSlice
 import "nightlight" as NightLightSlice
 import "notifications" as NotificationsSlice
+import "osd" as OsdSlice
 import "powermenu" as PowerMenuSlice
 import "powerprofiles" as PowerProfilesSlice
 import "screenshot" as ScreenshotSlice
@@ -30,6 +32,18 @@ import "wallpaper" as WallpaperSlice
 Scope {
     WallpaperSlice.WallpaperEngine {}
     ShellSlice.Shell {}
+
+    // Indicadores flotantes para pantalla completa. Las vistas se inyectan aquí para
+    // que osd/ no importe otros slices.
+    OsdSlice.FullscreenOsd {
+        views: ({
+            volume: volumeOsdView,
+            brightness: brightnessOsdView
+        })
+
+        readonly property Component volumeOsdView: Component { AudioSlice.VolumeView {} }
+        readonly property Component brightnessOsdView: Component { BrightnessSlice.BrightnessView {} }
+    }
 
     AudioSlice.AudioController {}
     CaffeineSlice.CaffeineController {}

@@ -6,3 +6,4 @@ singleton Mode 1.0 Mode.qml
 singleton I18n 1.0 I18n.qml
 singleton Time 1.0 Time.qml
 singleton Settings 1.0 Settings.qml
+singleton Fullscreen 1.0 Fullscreen.qml
