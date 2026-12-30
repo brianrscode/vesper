@@ -18,7 +18,11 @@ Item {
 
   LauncherRanking { id: ranking }
 
-  property int selectedIndex: -1
+  // La primera fila queda seleccionada al abrir y cada vez que cambia la búsqueda.
+  property int selectedIndex: 0
+  // Última posición global del cursor: si la lista se mueve bajo un cursor quieto, el
+  // MouseArea igual avisa onPositionChanged; solo un movimiento real cambia la selección.
+  property point lastMouse: Qt.point(-1, -1)
 
   // Un "?" inicial encierra la consulta: el resto se busca en Google.
   readonly property bool isWebSearch: searchInput.text.trim().startsWith("?")
@@ -157,7 +161,10 @@ Item {
                 verticalAlignment: Text.AlignVCenter
               }
 
-              onTextChanged: root.selectedIndex = text === "" ? -1 : 0
+              onTextChanged: {
+                root.selectedIndex = 0;
+                resultsList.positionViewAtBeginning();
+              }
 
               Keys.onEscapePressed: Mode.close()
 
@@ -204,24 +211,9 @@ Item {
           spacing: 2
           boundsBehavior: Flickable.StopAtBounds
           currentIndex: root.selectedIndex
-          highlightMoveDuration: 150
-          highlightMoveVelocity: -1
-
-          highlight: Rectangle {
-            radius: 8
-            color: Theme.surfaceHigh
-            visible: root.selectedIndex >= 0
-
-            Rectangle {
-              width: 3
-              height: 24
-              radius: 2
-              color: Theme.primary
-              anchors.left: parent.left
-              anchors.leftMargin: 2
-              anchors.verticalCenter: parent.verticalCenter
-            }
-          }
+          // La selección se dibuja en cada fila (ver delegate): el highlight animado de
+          // ListView se quedaba en la posición vieja al filtrar.
+          highlightFollowsCurrentItem: false
 
           delegate: Rectangle {
             id: delegateRoot
@@ -239,7 +231,19 @@ Item {
             width: resultsList.width
             height: 44
             radius: 8
-            color: "transparent"
+            // Fondo y barrita de la fila seleccionada (teclado o ratón).
+            color: root.selectedIndex === delegateRoot.index ? Theme.surfaceHigh : "transparent"
+
+            Rectangle {
+              visible: root.selectedIndex === delegateRoot.index
+              width: 3
+              height: 24
+              radius: 2
+              color: Theme.primary
+              anchors.left: parent.left
+              anchors.leftMargin: 2
+              anchors.verticalCenter: parent.verticalCenter
+            }
 
             RowLayout {
               anchors.fill: parent
@@ -309,7 +313,14 @@ Item {
               hoverEnabled: true
               cursorShape: Qt.PointingHandCursor
               onClicked: root.launchApp(delegateRoot.modelData)
-              onPositionChanged: root.selectedIndex = delegateRoot.index
+              onPositionChanged: mouse => {
+                const p = mapToGlobal(mouse.x, mouse.y);
+                if (p.x === root.lastMouse.x && p.y === root.lastMouse.y) return;
+                // El primer aviso solo registra dónde estaba el cursor al abrir.
+                const first = root.lastMouse.x < 0;
+                root.lastMouse = Qt.point(p.x, p.y);
+                if (!first) root.selectedIndex = delegateRoot.index;
+              }
             }
           }
 
