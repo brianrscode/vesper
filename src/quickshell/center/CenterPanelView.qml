@@ -113,13 +113,23 @@ Item {
         border.width: 1
 
         Image {
+            id: quickIcon
+            readonly property bool selected: parent.selected
             anchors.horizontalCenter: parent.horizontalCenter
             y: 28
             width: 26
             height: 26
             source: parent.source
+            sourceSize: Qt.size(52, 52)
             fillMode: Image.PreserveAspectFit
             opacity: parent.selected ? 1 : 0.8
+            // Los SVG traen su propio color; se recolorean igual que el texto del botón
+            // (oscuro sobre el fondo azul cuando está activo).
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: quickIcon.selected ? Theme.base : Theme.text
+            }
         }
 
         Text {
