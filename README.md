@@ -56,6 +56,15 @@ la configuración base del compositor, usando la última versión publicada:
 curl -fsSL https://raw.githubusercontent.com/brianrscode/vesper/main/install.sh | bash
 ```
 
+Sin opciones y desde una terminal, el instalador abre una TUI si Python y `curses` están
+disponibles. En una sola pantalla eliges la acción (Instalar, Actualizar o Solo tema SDDM), el
+origen (último release, una versión o la copia local) y, al instalar, dependencias,
+configuración base, compositor, keybindings y tema SDDM (Detectar pregunta solo si SDDM es tu
+gestor de sesión activo). Antes de aplicar nada muestra un resumen para confirmar; Esc sale sin
+cambios. Cada acción equivale a sus opciones: Actualizar es `--update` y Solo tema SDDM es
+`--sddm` (más `--local`/`--version` según el origen). Si la TUI no está disponible, se usa el
+flujo CLI; si falla, el instalador se detiene sin instalar nada.
+
 Opciones (con `curl … | bash -s -- <opciones>` o `./install.sh <opciones>` desde el repo):
 
 | Opción                | Efecto                                                                      |
