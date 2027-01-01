@@ -26,6 +26,7 @@ QtObject {
     readonly property Component volumeView: Component { AudioSlice.VolumeView {} }
     readonly property Component audioView: Component { AudioSlice.AudioPanelView {} }
     readonly property Component brightnessView: Component { BrightnessSlice.BrightnessView {} }
+    readonly property Component displaysView: Component { BrightnessSlice.DisplaysPanelView {} }
     readonly property Component bluetoothView: Component { BluetoothSlice.BluetoothView {} }
     readonly property Component clipboardView: Component { ClipboardSlice.ClipboardView {} }
     readonly property Component centerView: Component { CenterSlice.CenterPanelView {} }
@@ -48,6 +49,11 @@ QtObject {
         brightness: {
             view: brightnessView, shape: "pill", top: "center",
             focus: "ondemand", modal: false, autoClose: 1800
+        },
+        // Panel con un slider por monitor; se abre desde la píldora de brillo.
+        displays: {
+            view: displaysView, shape: "card", top: 10,
+            focus: "ondemand", modal: true, autoClose: 0
         },
         audio: {
             view: audioView, shape: "bare", top: 10,

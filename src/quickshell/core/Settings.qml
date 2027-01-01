@@ -24,6 +24,9 @@ Singleton {
     // Animación de murciélagos al desbloquear. Se guarda como "true"/"false"; activada por defecto.
     // Apagada por defecto hasta probarla en cada compositor.
     readonly property bool unlockAnimation: values.unlockAnimation === "true" || values.unlockAnimation === true
+    // Último brillo usado por monitor: JSON como texto, {"identidad": porcentaje}.
+    // Lo escribe y lo interpreta el slice brightness (BrightnessLogic.parseSavedMap).
+    readonly property string displayBrightness: typeof values.displayBrightness === "string" ? values.displayBrightness : ""
 
     signal changed()
 

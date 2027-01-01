@@ -100,7 +100,12 @@ Singleton {
             }),
             brightness: ({
                 title: "Brightness",
-                internalDisplay: "Internal display"
+                internalDisplay: "Internal display",
+                displays: "Displays",
+                noDdc: "No DDC/CI",
+                noControl: "No brightness control",
+                noDisplays: "No displays with brightness control",
+                showAll: "Show all displays"
             }),
             notifications: ({
                 title: "Notifications",
@@ -287,7 +292,12 @@ Singleton {
             }),
             brightness: ({
                 title: "Brillo",
-                internalDisplay: "Pantalla interna"
+                internalDisplay: "Pantalla interna",
+                displays: "Pantallas",
+                noDdc: "Sin DDC/CI",
+                noControl: "Sin control de brillo",
+                noDisplays: "No hay pantallas con control de brillo",
+                showAll: "Ver todas las pantallas"
             }),
             notifications: ({
                 title: "Notificaciones",

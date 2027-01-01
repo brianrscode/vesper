@@ -12,7 +12,9 @@ import "../components"
 // el puntero dentro de su propia superficie, así que no estorba a la aplicación.
 //
 // No importa ningún slice: las vistas llegan desde shell.qml en `views` (nombre -> Component).
-// Cada vista puede exponer `interacted` (función) para avisar de que el usuario la usa.
+// Cada vista puede exponer `interacted` (función) para avisar de que el usuario la usa, y
+// `expandable` (bool), que aquí se apaga: abrir un panel de la isla no serviría porque la
+// aplicación en pantalla completa la tapa.
 Scope {
     id: root
 
@@ -105,6 +107,8 @@ Scope {
                     onLoaded: {
                         if (viewItem && typeof viewItem["interacted"] === "function")
                             viewItem["interacted"] = function () { OsdService.touch() }
+                        if (viewItem && typeof viewItem["expandable"] === "boolean")
+                            viewItem["expandable"] = false
                     }
                 }
             }

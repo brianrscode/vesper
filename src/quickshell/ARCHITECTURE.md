@@ -57,7 +57,9 @@ lista: vista, forma (`pill`/`card`/`bare`), posición, foco, si es modal y si se
   con foco tiene una ventana en pantalla completa (`core/Fullscreen.qml`), `Mode` emite
   `floatingIndicatorRequested` y el slice `osd/` muestra un popup flotante abajo al centro, en
   la capa Overlay; la barra no cambia. Si no, se comporta como `Mode.show(name)`. `osd/` no
-  importa otros slices: `shell.qml` le pasa las vistas (`FullscreenOsd.views`).
+  importa otros slices: `shell.qml` le pasa las vistas (`FullscreenOsd.views`). Si una vista
+  expone `expandable` (la de brillo abre el panel `displays` con un clic), el OSD la pone en
+  `false`: la isla queda tapada por la aplicación en pantalla completa.
 
 ## Colores
 
