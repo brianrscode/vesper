@@ -127,7 +127,8 @@ Singleton {
                 search: "Search...",
                 clear: "Clear",
                 empty: "Clipboard is empty",
-                image: "Image"
+                image: "Image",
+                pinsFull: "Up to %1 pinned items"
             }),
             lockscreen: ({
                 password: "Password",
@@ -169,7 +170,9 @@ Singleton {
                 wallpaperDir: "Wallpaper directory",
                 about: "About",
                 lockscreen: "Lock screen",
-                unlockAnimation: "Bat animation on unlock"
+                unlockAnimation: "Bat animation on unlock",
+                clipboardLimit: "Clipboard limit",
+                clipboardItems: "items"
             }),
             update: ({
                 installed: "Installed version",
@@ -319,7 +322,8 @@ Singleton {
                 search: "Buscar...",
                 clear: "Limpiar",
                 empty: "El clipboard está vacío",
-                image: "Imagen"
+                image: "Imagen",
+                pinsFull: "Máximo %1 elementos fijados"
             }),
             lockscreen: ({
                 password: "Contraseña",
@@ -361,7 +365,9 @@ Singleton {
                 wallpaperDir: "Directorio de fondos",
                 about: "Acerca de",
                 lockscreen: "Pantalla de bloqueo",
-                unlockAnimation: "Animación de murciélagos al desbloquear"
+                unlockAnimation: "Animación de murciélagos al desbloquear",
+                clipboardLimit: "Límite portapapeles",
+                clipboardItems: "elementos"
             }),
             update: ({
                 installed: "Versión instalada",

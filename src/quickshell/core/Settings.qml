@@ -27,6 +27,11 @@ Singleton {
     // Último brillo usado por monitor: JSON como texto, {"identidad": porcentaje}.
     // Lo escribe y lo interpreta el slice brightness (BrightnessLogic.parseSavedMap).
     readonly property string displayBrightness: typeof values.displayBrightness === "string" ? values.displayBrightness : ""
+    // Límite del historial del portapapeles (max-items de cliphist). Se guarda como texto;
+    // si falta o no es una de las opciones, vale 750 (el valor por defecto de cliphist).
+    readonly property var clipboardLimitOptions: [50, 100, 250, 500, 750, 1000]
+    readonly property bool clipboardLimitSet: clipboardLimitOptions.indexOf(Number(values.clipboardLimit)) >= 0
+    readonly property int clipboardLimit: clipboardLimitSet ? Number(values.clipboardLimit) : 750
 
     signal changed()
 

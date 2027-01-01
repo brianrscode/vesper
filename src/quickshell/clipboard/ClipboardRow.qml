@@ -10,8 +10,10 @@ Item {
     required property var entry
     property bool previewReady: false
 
-    readonly property string previewPath:
-        Quickshell.cacheDir + "/vesper-clipboard-" + entry.id + "." + entry.extension
+    readonly property bool pinned: entry.pinned === true
+    // Un fijado ya tiene su imagen en disco; el historial la decodifica a la caché.
+    readonly property string previewPath: root.pinned ? entry.file
+        : Quickshell.cacheDir + "/vesper-clipboard-" + entry.id + "." + entry.extension
 
     implicitHeight: 88
 
@@ -23,7 +25,7 @@ Item {
         id: previewProcess
         command: ["sh", "-c", "printf '%s\\n' " + root.shellQuote(root.entry.raw)
             + " | cliphist decode > " + root.shellQuote(root.previewPath)]
-        running: root.entry.isImage
+        running: root.entry.isImage && !root.pinned
         onExited: root.previewReady = true
     }
 
@@ -50,7 +52,7 @@ Item {
                 Image {
                     id: previewImage
                     anchors.fill: parent
-                    source: root.previewReady ? "file://" + root.previewPath : ""
+                    source: (root.previewReady || root.pinned) ? "file://" + root.previewPath : ""
                     fillMode: Image.PreserveAspectCrop
                     visible: status === Image.Ready
                 }
@@ -84,6 +86,13 @@ Item {
                     Layout.fillWidth: true
                     spacing: 7
 
+                    Image {
+                        Layout.preferredWidth: 15
+                        Layout.preferredHeight: 15
+                        visible: root.pinned
+                        source: "../assets/icons/clipboard/pin.svg"
+                    }
+
                     Rectangle {
                         Layout.preferredWidth: 30
                         Layout.preferredHeight: 18
@@ -115,7 +124,13 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            // Clic derecho: fijar / quitar de fijados. Clic izquierdo: copiar.
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    ClipboardService.togglePin(root.entry)
+                    return
+                }
                 ClipboardService.restore(root.entry)
                 Mode.close()
             }

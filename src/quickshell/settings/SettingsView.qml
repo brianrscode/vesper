@@ -15,6 +15,7 @@ Item {
     implicitWidth: 544
     implicitHeight: 457
     property bool languageOpen: false
+    property bool clipboardLimitOpen: false
     // Página visible del panel ("general", "themes" o "about"); vive en SettingsService
     // para que el aviso de actualización pueda abrir directamente "about".
     readonly property string page: SettingsService.page
@@ -168,6 +169,7 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 root.languageOpen = false
+                                root.clipboardLimitOpen = false
                                 SettingsService.page = pageItem.modelData.id
                             }
                         }
@@ -575,91 +577,203 @@ Item {
 
                     Rectangle { width: parent.width; height: 1; color: Theme.border }
 
-                    Column {
+                    // Idioma y límite del portapapeles, lado a lado.
+                    Row {
                         width: parent.width
-                        spacing: 8
+                        spacing: 12
                         z: 100
 
-                        Text {
-                            text: I18n.t("settings.language")
-                            color: Theme.text
-                            font.family: Theme.fontMono
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                        }
+                        Column {
+                            width: (parent.width - parent.spacing) / 2
+                            spacing: 8
+                            z: root.languageOpen ? 101 : 100
 
-                        Item {
-                            width: 172
-                            height: 38
-                            z: 100
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 10
-                                color: Theme.base
-                                border.color: Theme.divider
-                                border.width: 1
-
-                                Text {
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 11
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.languageName(I18n.currentLang)
-                                    color: Theme.text
-                                    font.family: Theme.fontMono
-                                    font.pixelSize: 12
-                                }
-
-                                Image {
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 11
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 16
-                                    height: 16
-                                    source: Qt.resolvedUrl("../assets/icons/settings/chevron.svg")
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: root.languageOpen = !root.languageOpen
-                                }
+                            Text {
+                                text: I18n.t("settings.language")
+                                color: Theme.text
+                                font.family: Theme.fontMono
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
                             }
 
-                            Rectangle {
-                                visible: root.languageOpen
-                                anchors.top: parent.bottom
-                                anchors.left: parent.left
+                            Item {
                                 width: parent.width
-                                height: 76
-                                radius: 10
-                                color: Theme.base
-                                border.color: Theme.divider
-                                border.width: 1
-                                z: 1000
+                                height: 38
+                                z: 100
 
-                                Column {
+                                Rectangle {
                                     anchors.fill: parent
-                                    anchors.margins: 4
+                                    radius: 10
+                                    color: Theme.base
+                                    border.color: Theme.divider
+                                    border.width: 1
 
-                                    Repeater {
-                                        model: ["en", "es"]
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 11
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.languageName(I18n.currentLang)
+                                        color: Theme.text
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 12
+                                    }
 
-                                        Text {
-                                            required property string modelData
-                                            width: parent.width
-                                            height: 34
-                                            leftPadding: 8
-                                            verticalAlignment: Text.AlignVCenter
-                                            text: root.languageName(modelData)
-                                            color: Theme.text
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: 12
+                                    Image {
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 11
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 16
+                                        height: 16
+                                        source: Qt.resolvedUrl("../assets/icons/settings/chevron.svg")
+                                    }
 
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                onClicked: {
-                                                    Settings.setValue("language", modelData)
-                                                    root.languageOpen = false
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onClicked: {
+                                            root.clipboardLimitOpen = false
+                                            root.languageOpen = !root.languageOpen
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    visible: root.languageOpen
+                                    anchors.top: parent.bottom
+                                    anchors.left: parent.left
+                                    width: parent.width
+                                    height: 76
+                                    radius: 10
+                                    color: Theme.base
+                                    border.color: Theme.divider
+                                    border.width: 1
+                                    z: 1000
+
+                                    Column {
+                                        anchors.fill: parent
+                                        anchors.margins: 4
+
+                                        Repeater {
+                                            model: ["en", "es"]
+
+                                            Text {
+                                                required property string modelData
+                                                width: parent.width
+                                                height: 34
+                                                leftPadding: 8
+                                                verticalAlignment: Text.AlignVCenter
+                                                text: root.languageName(modelData)
+                                                color: Theme.text
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: 12
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    onClicked: {
+                                                        Settings.setValue("language", modelData)
+                                                        root.languageOpen = false
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Límite del historial del portapapeles (max-items de cliphist).
+                        // El menú se abre hacia arriba: hacia abajo no cabe en el panel.
+                        Column {
+                            width: (parent.width - parent.spacing) / 2
+                            spacing: 8
+                            z: root.clipboardLimitOpen ? 101 : 100
+
+                            Text {
+                                width: parent.width
+                                text: I18n.t("settings.clipboardLimit")
+                                color: Theme.text
+                                font.family: Theme.fontMono
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: 38
+                                z: 100
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 10
+                                    color: Theme.base
+                                    border.color: Theme.divider
+                                    border.width: 1
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 11
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: Settings.clipboardLimit + " " + I18n.t("settings.clipboardItems")
+                                        color: Theme.text
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 12
+                                    }
+
+                                    Image {
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 11
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 16
+                                        height: 16
+                                        source: Qt.resolvedUrl("../assets/icons/settings/chevron.svg")
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        onClicked: {
+                                            root.languageOpen = false
+                                            root.clipboardLimitOpen = !root.clipboardLimitOpen
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    visible: root.clipboardLimitOpen
+                                    anchors.bottom: parent.top
+                                    anchors.left: parent.left
+                                    width: parent.width
+                                    height: Settings.clipboardLimitOptions.length * 34 + 8
+                                    radius: 10
+                                    color: Theme.base
+                                    border.color: Theme.divider
+                                    border.width: 1
+                                    z: 1000
+
+                                    Column {
+                                        anchors.fill: parent
+                                        anchors.margins: 4
+
+                                        Repeater {
+                                            model: Settings.clipboardLimitOptions
+
+                                            Text {
+                                                id: limitOption
+                                                required property int modelData
+                                                width: parent.width
+                                                height: 34
+                                                leftPadding: 8
+                                                verticalAlignment: Text.AlignVCenter
+                                                text: modelData + " " + I18n.t("settings.clipboardItems")
+                                                color: modelData === Settings.clipboardLimit ? Theme.primary : Theme.text
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: 12
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    onClicked: {
+                                                        Settings.setValue("clipboardLimit", String(limitOption.modelData))
+                                                        root.clipboardLimitOpen = false
+                                                    }
                                                 }
                                             }
                                         }

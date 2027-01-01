@@ -38,7 +38,8 @@ Item {
                     anchors.topMargin: 11
                     width: 15
                     height: 15
-                    source: "../assets/icons/clipboard/text.svg"
+                    source: row.modelData.pinned ? "../assets/icons/clipboard/pin.svg"
+                                                 : "../assets/icons/clipboard/text.svg"
                 }
 
                 Text {
@@ -72,7 +73,13 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    // Clic derecho: fijar / quitar de fijados. Clic izquierdo: copiar.
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton) {
+                            ClipboardService.togglePin(row.modelData)
+                            return
+                        }
                         ClipboardService.restore(row.modelData)
                         Mode.close()
                     }
