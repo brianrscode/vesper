@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell.Services.Notifications
 import Quickshell
 import QtQuick
+import "NotificationsLogic.js" as NotificationsLogic
 
 Singleton {
     id: root
@@ -12,6 +13,9 @@ Singleton {
     }
 
     readonly property alias historyModel: history
+    // Solo se guardan las últimas notificaciones en memoria (sin persistir), así una
+    // aplicación ruidosa no acumula memoria indefinidamente.
+    readonly property int historyLimit: 100
     readonly property var activeNotifications: server.trackedNotifications
     property bool dndEnabled: false
 
@@ -33,6 +37,7 @@ Singleton {
                 urgency: notification.urgency,
                 time: Qt.formatTime(new Date(), "hh:mm")
             })
+            NotificationsLogic.trimHistory(history, root.historyLimit)
             notification.tracked = true
         }
     }
