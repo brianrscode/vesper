@@ -1,140 +1,91 @@
 # Vesper
 
-> Shell de escritorio para Wayland con estilo alternativo, construida con [Quickshell](https://quickshell.org).
+> Shell de escritorio para Wayland con estética alternativa, construida con [Quickshell](https://quickshell.org). Funciona en **niri** y **Hyprland**.
 
-<!-- TODO — captura principal: un screenshot de la barra con la isla abierta (o un GIF corto de la barra en uso). Es lo primero que debe ver quien entra al repo. -->
+## Vista previa
+[▶ Ver video de vista previa](./imgs/preview.mp4)
 
-## Resumen
-
-Vesper reemplaza la barra, el launcher, las notificaciones y la pantalla de bloqueo de tu
-escritorio con una sola pieza de software. Corre sobre **Quickshell 0.3.2** y **Qt 6.12**,
-y está pensada para Wayland.
-
-Su interfaz gira alrededor de una **isla central**: un panel que cambia de forma y contenido
-según lo que pidas (volumen, brillo, red, bluetooth, portapapeles, launcher, media…), en vez
-de abrir ventanas sueltas por todas partes.
+Vesper reemplaza la barra, el launcher, las notificaciones, el bloqueo de pantalla y la pantalla
+de inicio de sesión con una sola pieza de software. Su interfaz gira alrededor de una **isla
+central**: la barra con alas de murciélago se transforma en el panel que pidas (volumen, red,
+portapapeles, launcher…) en vez de abrir ventanas sueltas.
 
 ## Funcionalidades
 
-### Implementadas
+| Área                 | Qué hace                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| Barra                | Workspaces, reloj, reproductor, batería, red, bluetooth y system tray                                |
+| Temas                | Estilos intercambiables para workspaces (velas, murciélagos) y reloj, desde **Ajustes → Themes**     |
+| Launcher             | Búsqueda de apps, ranking por uso y búsqueda web con `?`                                             |
+| Volumen y brillo     | Popups en la isla; en pantalla completa aparecen flotando sobre la app                              |
+| Brillo por monitor   | Laptop con `brightnessctl` y monitores externos por DDC/CI; cada monitor recuerda su brillo          |
+| Red                  | Wi-Fi y ethernet con NetworkManager; conexión escaneando un **código QR** con la cámara              |
+| Bluetooth            | Búsqueda, emparejamiento y conexión vía BlueZ                                                        |
+| Reproductor          | MPRIS con portada giratoria, progreso y cambio entre reproductores                                   |
+| Portapapeles         | Historial de texto e imágenes, **fijados** con clic derecho y límite configurable                    |
+| Notificaciones       | Servidor propio, avisos flotantes, historial (últimas 100) y No Molestar                             |
+| Capturas             | Selección de región sobre la pantalla congelada, redimensionable; se guarda y se copia               |
+| Bloqueo de pantalla  | Lockscreen con PAM, bloqueo por inactividad y animación opcional de murciélagos al desbloquear       |
+| Power menu           | Apagar, reiniciar, cerrar sesión e hibernar manteniendo presionado; bloquear con un clic             |
+| Panel central        | Calendario, perfiles de energía, cafeína, luz nocturna y No Molestar                                 |
+| Tema de SDDM         | Pantalla de inicio de sesión a juego, con foto de perfil y selector de escritorio (opcional)         |
+| Actualizaciones      | Aviso de versiones nuevas y botón **Actualizar** en **Ajustes → Acerca de**                          |
 
-| Área                | Qué hace                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| Barra               | Workspaces, reloj, batería, red, bluetooth, media y system tray                             |
-| Isla                | Panel central que reemplaza popups sueltos; cada vista se cierra sola o al hacer clic fuera |
-| Volumen             | Control de PipeWire con OSD y soporte para dispositivos de salida                           |
-| Brillo              | Por monitor, vía `brightnessctl`                                                            |
-| Red                 | Wi-Fi con NetworkManager: escaneo, conexión y estado                                        |
-| Bluetooth           | Emparejamiento y conexión vía BlueZ                                                         |
-| Launcher            | Apps recientes, fijadas y búsqueda, con ranking propio en Python                            |
-| Media               | Reproductor MPRIS con carátula y controles                                                  |
-| Portapapeles        | Historial con `cliphist` y restauración con `wl-clipboard`                                  |
-| Notificaciones      | Servidor de notificaciones, toasts, centro de historial y modo No Molestar                  |
-| Bloqueo de pantalla | Lockscreen con PAM e integración con idle                                                   |
-| Power menu          | Apagar, reiniciar, cerrar sesión, hibernar y bloquear                                       |
-| Perfiles de energía | `power-profiles-daemon`, recordando el perfil elegido                                       |
-| Caffeine            | Inhibe el idle mientras está activo                                                         |
-| Modo nocturno       | Temperatura de color con `wl-gammarelay-rs`                                                 |
-
-## Vista previa
-
-<img width="800" height="500" alt="preview" src="./imgs/preview.gif" />
+Idiomas: español e inglés (**Ajustes → General**).
 
 ## Instalación
 
-### Requisitos
-
-- Arch Linux o Fedora.
-- Wayland con niri o Hyprland (configuración Lua).
-
-### Instalar
-
-Un solo comando instala todo: las dependencias del sistema (incluido Quickshell), la shell y
-la configuración base del compositor, usando la última versión publicada:
+**Requisitos:** Arch Linux o Fedora, y niri o Hyprland (configuración Lua).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/brianrscode/vesper/main/install.sh | bash
 ```
 
-Sin opciones y desde una terminal, el instalador abre una TUI si Python y `curses` están
-disponibles. En una sola pantalla eliges la acción (Instalar, Actualizar o Solo tema SDDM), el
-origen (último release, una versión o la copia local) y, al instalar, dependencias,
-configuración base, compositor, keybindings y tema SDDM (Detectar pregunta solo si SDDM es tu
-gestor de sesión activo). Antes de aplicar nada muestra un resumen para confirmar; Esc sale sin
-cambios. Cada acción equivale a sus opciones: Actualizar es `--update` y Solo tema SDDM es
-`--sddm` (más `--local`/`--version` según el origen). Si la TUI no está disponible, se usa el
-flujo CLI; si falla, el instalador se detiene sin instalar nada.
+Desde una terminal, el instalador abre un menú para elegir qué hacer (instalar, actualizar o
+solo el tema de SDDM), qué compositor configurar y qué partes instalar, y muestra un resumen
+antes de aplicar. También acepta opciones (`curl … | bash -s -- <opciones>` o
+`./install.sh <opciones>` desde el repo):
 
-Opciones (con `curl … | bash -s -- <opciones>` o `./install.sh <opciones>` desde el repo):
+| Opción                | Efecto                                                               |
+| --------------------- | -------------------------------------------------------------------- |
+| `--version vX.Y.Z`    | Instala esa versión en vez de la última                              |
+| `--local [DIR]`       | Instala desde una copia local del repo                               |
+| `--update`            | Solo actualiza la shell: sin paquetes, sin `sudo`, sin tocar nada más |
+| `--skip-deps`         | No instala paquetes del sistema                                      |
+| `--skip-config`       | No toca la configuración del compositor                              |
+| `--compositor NOMBRE` | Configura solo `hyprland`, `niri` o `all`                            |
+| `--sddm` / `--no-sddm` | Instala (o reaplica) el tema de SDDM / no lo instala ni pregunta    |
 
-| Opción                | Efecto                                                                      |
-| --------------------- | --------------------------------------------------------------------------- |
-| `--version vX.Y.Z`    | Instala esa versión en vez de la última                                     |
-| `--local [DIR]`       | Instala desde una copia local del repo (para probar cambios propios)        |
-| `--update`            | Solo actualiza la shell: sin paquetes, sin `sudo` y sin tocar el compositor |
-| `--skip-deps`         | No instala paquetes del sistema                                             |
-| `--skip-config`       | No toca la configuración del compositor                                     |
-| `--compositor NOMBRE` | Configura solo `hyprland`, `niri` o `all` (ambos); el otro queda intacto    |
-| `--sddm`              | Instala o reaplica el tema de SDDM sin preguntar (solo, instala solo eso)   |
-| `--no-sddm`           | No instala el tema de SDDM ni pregunta                                      |
+### Qué hace
 
-Qué hace:
+1. Instala las dependencias (incluido Quickshell) con `pacman`/AUR o `dnf`. Usa `sudo`.
+2. Copia la shell a `~/.local/share/vesper` y crea el lanzador `~/.local/bin/vesper`
+   (debe estar en tu `PATH`). `vesper` inicia la shell y `vesper ipc call …` la controla.
+3. Respalda tu configuración del compositor en `~/.config/vesper/backups/<fecha>/` y la
+   reemplaza por la base de Vesper (ver abajo).
+4. Si SDDM es tu gestor de inicio de sesión, pregunta si quieres su tema.
 
-- Instala los paquetes necesarios en Arch (incluido AUR) o Fedora, incluido Quickshell, y
-  verifica binarios y fuentes. Usa `sudo` en este paso.
-- Copia solo la shell (`src/quickshell`), `LICENSE.md` y `version.txt` a
-  `~/.local/share/vesper`. La reemplaza de una sola vez, así una actualización nunca deja
-  archivos a medias.
-- Crea `~/.local/bin/vesper` (ejecuta `qs -p ~/.local/share/vesper`). Ese directorio debe
-  estar en tu `PATH`. Con él, `vesper` inicia la shell y `vesper ipc call …` la controla.
-- Si SDDM es tu gestor de inicio de sesión, pregunta si quieres el tema de Vesper para él
-  (ver [Tema de SDDM](#tema-de-sddm)).
-- Si Vesper ya estaba corriendo desde esa carpeta, lo reinicia (y se asegura de que quede
-  una sola instancia).
-
-Tus ajustes, estado y caché viven fuera de la instalación (`~/.config/vesper`,
-`~/.local/state/vesper`, `~/.cache/vesper`) y no se pierden al actualizar.
-
-El instalador no activa servicios. Asegúrate de tener corriendo:
-
-- `pipewire` + `wireplumber` (audio)
-- `NetworkManager` (red)
-- `bluetooth` (si usas el panel de bluetooth)
-- el watcher del portapapeles: `wl-paste --watch cliphist store` (la configuración base del
-  compositor ya lo inicia)
+Tus ajustes, estado y caché (`~/.config/vesper`, `~/.local/state/vesper`, `~/.cache/vesper`)
+no se pierden al actualizar. El instalador no activa servicios: necesitas `pipewire` +
+`wireplumber`, `NetworkManager` y, si lo usas, `bluetooth`.
 
 ### Configuración del compositor
 
-Al instalar, Vesper deja una configuración base completa de Hyprland (solo Lua) y de niri,
-con los atajos de Vesper (por IPC: `vesper ipc call …`) y su arranque automático. Detecta
-cada compositor por su configuración (`~/.config/hypr/hyprland.lua`,
-`~/.config/niri/config.kdl`) o porque está instalado. Si detecta los dos, pregunta antes de
-instalar nada cuál configurar (Hyprland, niri o ambos); sin terminal para preguntar configura
-ambos. Con `--compositor hyprland|niri|all` no pregunta y solo toca el elegido. Por cada
-compositor configurado:
+La base de Vesper ([`compositors/`](compositors)) trae los atajos de la shell y su arranque
+automático, con la misma estructura de archivos para Hyprland (`hyprland.lua` + `modules/`) y
+niri (`config.kdl` + `config/`). Es genérica: monitores en su resolución preferida, teclado
+`us` y `kitty` como terminal.
 
-1. Respalda la carpeta completa en `~/.config/vesper/backups/<fecha>/`.
-2. Reemplaza los archivos base por los de Vesper:
-   - Hyprland: `hyprland.lua` y `modules/` (monitores, autoarranque, variables, apariencia,
-     ventanas, entrada, atajos…). Ver [`compositors/hyprland`](compositors/hyprland).
-   - niri: `config.kdl` y `config/` (entrada, salidas, layout, autoarranque, atajos,
-     reglas de ventana). Ver [`compositors/niri`](compositors/niri).
-3. Crea, solo si no existe, tu archivo personal: `~/.config/hypr/modules/user.lua` o
-   `~/.config/niri/config/user.kdl`.
+**Lo tuyo va en un archivo personal** que se carga al final y el instalador nunca toca:
 
-La base es genérica: todos los monitores en su resolución preferida, teclado `us` y `kitty`
-como terminal. Lo tuyo —monitores, distribución de teclado, programas, atajos propios— va
-en `user.lua` / `user.kdl`: se carga al final (así sus valores ganan sobre la base) y el
-instalador nunca lo modifica. Para recuperar algo de tu configuración anterior, cópialo
-desde el respaldo a ese archivo.
+- Hyprland: `~/.config/hypr/modules/user.lua`
+- niri: `~/.config/niri/config/user.kdl`
 
-Los demás archivos que tenías en esas carpetas se quedan donde estaban, pero la base ya no
-los carga; el instalador los lista al terminar.
+Ahí van tus monitores, distribución de teclado, programas y atajos propios; copia lo que
+quieras conservar desde el respaldo. Si usas `hyprland.conf` (configuración clásica), el
+instalador no toca `~/.config/hypr`.
 
-Si usas `hyprland.conf` (configuración clásica), el instalador solo avisa y no toca
-`~/.config/hypr`; toma como referencia [`compositors/hyprland`](compositors/hyprland).
-
-Para volver a tu configuración anterior, copia el respaldo encima:
+Para volver a tu configuración anterior:
 
 ```bash
 cp -a ~/.config/vesper/backups/<fecha>/hypr/. ~/.config/hypr/
@@ -143,117 +94,49 @@ cp -a ~/.config/vesper/backups/<fecha>/niri/. ~/.config/niri/
 
 ### Tema de SDDM
 
-Vesper incluye un tema para [SDDM](https://github.com/sddm/sddm), la pantalla de inicio de
-sesión: el mismo fondo oscuro, reloj, fecha, tu foto de perfil, campo de contraseña, selector
-de escritorio (Hyprland, niri…), cambio de usuario y botones de suspender, reiniciar y apagar.
-El formulario aparece en el monitor principal; los demás muestran solo el fondo. Necesita
-SDDM 0.21 o posterior con Qt 6 (`sddm-greeter-qt6`).
-
-Al instalar, si SDDM es tu gestor de inicio de sesión activo, el instalador pregunta si
-quieres el tema (por defecto no; sin terminal para preguntar, no lo instala). Con `--sddm`
-lo instala sin preguntar y con `--no-sddm` no pregunta. Usa `sudo` para:
-
-- Copiar el tema a `/usr/share/sddm/themes/vesper`.
-- Activarlo con su propio archivo, `/etc/sddm.conf.d/zz-vesper.conf`. No modifica ningún otro
-  archivo de SDDM; conserva tu tema de cursor y las variables del greeter que ya tuvieras.
-- Copiar tu foto de perfil a `/var/lib/AccountsService/icons/$USER`, de donde la lee SDDM
-  (no puede entrar a tu carpeta personal). Usa la imagen elegida en los ajustes de Vesper; si
-  no hay, `~/.face.icon` o `~/.face`. Sin foto, se muestra la inicial de tu usuario.
-
-El idioma sigue al del sistema (español o inglés). Para fijarlo, crea
-`/usr/share/sddm/themes/vesper/theme.conf.user` con `[General]` y `language=es` (o `en`).
-
-`--update` no toca el tema (no usa `sudo`). Para reaplicarlo tras actualizar, o para cambiar
-la foto de perfil:
+Tema para la pantalla de inicio de sesión (SDDM 0.21+ con Qt 6). Se instala en
+`/usr/share/sddm/themes/vesper` y se activa con su propio archivo,
+`/etc/sddm.conf.d/zz-vesper.conf`, sin modificar otra configuración de SDDM. Tu foto de perfil
+se copia a AccountsService para que SDDM pueda mostrarla.
 
 ```bash
-./install.sh --sddm                  # solo el tema (desde el último release)
-./install.sh --local --sddm          # solo el tema, desde tu copia del repo
-./install.sh --update --sddm         # actualiza la shell y el tema
+./install.sh --sddm                                                  # instalar o reaplicar
+sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/vesper   # vista previa
+sudo rm /etc/sddm.conf.d/zz-vesper.conf                              # volver al tema anterior
 ```
 
-Para verlo sin cerrar sesión (abre una ventana de prueba; ciérrala al terminar):
-
-```bash
-sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/vesper
-```
-
-Para volver al tema anterior:
-
-```bash
-sudo rm /etc/sddm.conf.d/zz-vesper.conf
-```
+El idioma sigue al del sistema; para fijarlo, crea
+`/usr/share/sddm/themes/vesper/theme.conf.user` con `[General]` y `language=es`.
 
 ### Actualizar
 
-Vesper revisa los releases de GitHub cada 6 horas y avisa una vez por versión nueva. En
-**Ajustes → Acerca de** ves la versión instalada y la disponible; el botón **Actualizar**
-abre una terminal que ejecuta el instalador de esa versión con `--update`.
-
-Actualizar no es instalar: `--update` solo reemplaza la shell en `~/.local/share/vesper`.
-No instala paquetes, no pide `sudo` y no toca la configuración de Hyprland ni de niri, ni el
-tema de SDDM (para eso, `--update --sddm`). Para actualizar a mano:
+Vesper revisa los releases de GitHub cada 6 horas y avisa cuando hay una versión nueva. En
+**Ajustes → Acerca de**, el botón **Actualizar** abre una terminal con el instalador en modo
+`--update`: reemplaza solo la shell, sin paquetes, sin `sudo` y sin tocar tu compositor ni el
+tema de SDDM. A mano:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/brianrscode/vesper/main/install.sh | bash -s -- --update
 ```
 
-Volver a ejecutar el comando de instalación (sin `--update`) reinstala todo, incluida la
-configuración base del compositor (con un respaldo nuevo; tu `user.lua` / `user.kdl` se
-conserva).
+Si una versión agrega dependencias, vuelve a ejecutar el instalador sin `--update`.
 
-### Desarrollo sin instalar
+## Uso
 
-Desde el repositorio, con recarga en caliente:
+Todo se controla con atajos que llaman a `vesper ipc call <objetivo> <acción>`; la base del
+compositor ya trae los principales. Algunos ejemplos:
 
-```bash
-qs -p src/quickshell
-```
+| Acción                  | Comando                                     |
+| ----------------------- | ------------------------------------------- |
+| Launcher                | `vesper ipc call launcher toggle`           |
+| Portapapeles            | `vesper ipc call clipboard toggle`          |
+| Captura de región       | `vesper ipc call screenshot region`         |
+| Brillo de cada monitor  | `vesper ipc call brightness panel`          |
+| Bloquear                | `vesper ipc call lockscreen lock`           |
+| Ajustes                 | `vesper ipc call settings toggle`           |
 
-No la ejecutes a la vez que la versión instalada. Para probar la instalación con tus
-cambios: `./install.sh --local --skip-deps`.
+`vesper ipc show` lista todos los objetivos y acciones disponibles.
 
-## Stack
-
-- **Quickshell 0.3.2** sobre **Qt 6.12** — shell, IPC, servicios y layer-shell.
-- **QML** para toda la interfaz; **Python** solo para el ranking del launcher.
-- D-Bus donde alcanza (`UPower`, `NetworkManager`, `BlueZ`, `MPRIS`, `power-profiles-daemon`);
-  binarios externos solo cuando no hay API.
-
-## Estructura
-
-Cada funcionalidad es un _slice_ autocontenido (servicio + vista + estado de barra +
-controller IPC), siguiendo el mismo criterio que las apps de Django:
-
-```
-src/quickshell/
-├── shell.qml        # ensambla los controllers (equivalente a INSTALLED_APPS)
-├── shell/           # ventana, isla y registro de modos
-├── core/            # Theme, I18n, Mode, Compositor, Time
-├── components/      # widgets genéricos reutilizables
-└── <slice>/         # un directorio por funcionalidad (audio, network, launcher…)
-```
-
-Las reglas de convivencia entre slices y cómo añadir uno nuevo están en
-[`src/quickshell/ARCHITECTURE.md`](src/quickshell/ARCHITECTURE.md).
-
-## Desarrollo
-
-Valida el QML con el `qmllint` de Qt 6 (el `/usr/bin/qmllint` es de Qt 5 y no sirve):
-
-```bash
-/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml -I src src/quickshell/shell.qml
-```
-
-El launcher tiene pruebas propias:
-
-```bash
-python -m unittest discover -s tests
-```
-
-## Documentación
-
-- [`src/quickshell/ARCHITECTURE.md`](src/quickshell/ARCHITECTURE.md) — reglas de arquitectura.
 
 ## Licencia
 
