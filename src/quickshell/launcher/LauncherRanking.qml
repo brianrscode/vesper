@@ -9,7 +9,6 @@ Scope {
   property var scores: ({})
   property bool loaded: false
   property bool reloadPending: false
-  property string pendingLaunchId: ""
 
   Process {
     id: rankProcess
@@ -36,23 +35,12 @@ Scope {
 
     onExited: {
       rankProcess.running = false;
-      if (root.pendingLaunchId !== "") root.startLog();
-      else if (root.reloadPending) root.startRank();
-    }
-  }
-
-  Process {
-    id: logProcess
-    running: false
-
-    onExited: {
-      logProcess.running = false;
-      root.reloadPending = true;
+      if (root.reloadPending) root.startRank();
     }
   }
 
   function startRank() {
-    if (rankProcess.running || logProcess.running) return;
+    if (rankProcess.running) return;
     root.reloadPending = false;
     rankProcess.running = true;
   }
@@ -62,17 +50,12 @@ Scope {
     root.startRank();
   }
 
-  function startLog() {
-    if (root.pendingLaunchId === "" || rankProcess.running || logProcess.running) return;
-    logProcess.command = ["python3", root.scriptPath, "--log-launch", "--id", root.pendingLaunchId];
-    root.pendingLaunchId = "";
-    logProcess.running = true;
-  }
-
+  // Registra el lanzamiento en un proceso independiente: cerrar el launcher destruye esta
+  // vista (y sus Process) justo después de lanzar, así que un Process propio se perdía.
+  // ranking.py bloquea el archivo, por lo que puede convivir con una lectura en curso.
   function logLaunch(entry) {
     const id = entry && typeof entry.id === "string" ? entry.id.trim() : "";
     if (!id) return;
-    root.pendingLaunchId = id;
-    root.startLog();
+    Quickshell.execDetached(["python3", root.scriptPath, "--log-launch", "--id", id]);
   }
 }
