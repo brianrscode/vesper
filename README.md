@@ -3,7 +3,8 @@
 > Shell de escritorio para Wayland con estética alternativa, construida con [Quickshell](https://quickshell.org). Funciona en **niri** y **Hyprland**.
 
 ## Vista previa
-<img width="60%" alt="▶ Vista previa" src="https://github.com/user-attachments/assets/e822fcde-6967-4da9-8100-222790573d73" />
+
+https://github.com/user-attachments/assets/e822fcde-6967-4da9-8100-222790573d73
 
 Vesper reemplaza la barra, el launcher, las notificaciones, el bloqueo de pantalla y la pantalla
 de inicio de sesión con una sola pieza de software. Su interfaz gira alrededor de una **isla
